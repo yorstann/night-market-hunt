@@ -3,14 +3,18 @@
 // the clock through updateGame in fixed steps, so every HUD number in the
 // captured frame is genuine game state, never painted on.
 //
-// The four shots tell one cumulative run (the Total Score carries across
-// sets): the cover opens mid-run in the dramatic Ferris Lane with two finds
-// banked for 2500; the tense shot continues that set to five finds, one
-// mistake and a drained timer for 3450; the hint shot moves into the
-// festival Lantern Street, two quick finds in with a paid hint glowing at
-// 1:22, for 4550; the complete shot finishes Set 3 at 0:46 — the last five
-// finds spread over 36 seconds of honest searching, roughly seven seconds
-// per find — for a 6600-point win with nine stars.
+// All four shots are staged from ONE locked seed (shots.json seed 2), so
+// they are four moments of a single continuous run: the same puzzle in
+// each set, with only the markers, counters, timer, score, streak and
+// mistake count changing between shots of that set. The run walks the
+// difficulty ramp in order: the cover opens Set 1 (Food Row) with the
+// swapped shoppers found for 300 and the vanished giant cart still hiding;
+// the tense shot is Set 2 (Ferris Lane) at five finds, one mistake and a
+// drained timer for 3450; the hint shot is Set 3 (Lantern Street), two
+// quick finds in with a paid hint glowing at 1:22, for 4550; the complete
+// shot finishes that same Set 3 puzzle at 0:46 — the last five finds
+// spread over 36 seconds of honest searching, roughly seven seconds per
+// find — for a 6600-point win with nine stars.
 
 import { clickScene, nextLevel, startRun, updateGame, useHint } from './game.js';
 
@@ -54,19 +58,19 @@ function completeCurrentSet(game) {
 
 export function stageShot(game, shot) {
   if (shot === 'cover') {
-    // Ferris Lane after a 2200-point Set 1: the swapped shoppers found with
-    // a live streak, while the giant cart, the magenta wheel, the moved
-    // cat and the missing bicycle still hide in plain sight.
+    // Food Row, the run's opening set: the swapped shoppers found with a
+    // live streak for 300, while the vanished giant cart, the missing cat,
+    // shopper and balloon bunch, and the repainted sign still hide in
+    // plain sight — the cart's absence reads even in a thumbnail.
     startRun(game);
-    completeCurrentSet(game);
-    nextLevel(game);
     advance(game, 9);
     findSwapPair(game);
     advance(game, 1);
   } else if (shot === 'tense') {
-    // The same Ferris Lane continued: a paid hint, three more chained
-    // finds (5/7, Total Score 3450), then one mistake and a drained timer;
-    // the vanished cart and the relocated cat are still unfound.
+    // Ferris Lane, the run's second set after a clean 2200-point Set 1: a
+    // paid hint, three more chained finds (5/7, Total Score 3450), then
+    // one mistake and a drained timer; the vanished cart and the
+    // relocated cat are still unfound.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);
@@ -82,9 +86,9 @@ export function stageShot(game, shot) {
     clickScene(game, 300, 14);
     while (game.level.timeLeft > 24) updateGame(game, 0.25);
   } else if (shot === 'hint') {
-    // Lantern Street after two cleared sets (4400): the swapped shoppers
-    // found in the first seconds, then a paid hint glowing over a third
-    // spot at 1:22. Total Score 4550, no mistakes.
+    // Lantern Street, the run's third set after two cleared sets (4400):
+    // the swapped shoppers found in the first seconds, then a paid hint
+    // glowing over a third spot at 1:22. Total Score 4550, no mistakes.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);
@@ -95,10 +99,11 @@ export function stageShot(game, shot) {
     useHint(game);
     advance(game, 0.5);
   } else if (shot === 'complete') {
-    // Lantern Street finished cleanly at 0:46: the seven finds spread over
-    // 39 seconds (about 5.5 seconds of searching between chained finds,
-    // inside the 6-second streak window), the win card with nine stars,
-    // and a cumulative Total Score of 6600 — the strongest proof frame.
+    // The same Lantern Street puzzle as the hint shot, finished cleanly at
+    // 0:46: the seven finds spread over 39 seconds (about 5.5 seconds of
+    // searching between chained finds, inside the 6-second streak
+    // window), the win card with nine stars, and a cumulative Total Score
+    // of 6600 — the strongest proof frame.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);

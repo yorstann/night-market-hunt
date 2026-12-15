@@ -694,19 +694,21 @@ function drawCart(ctx, cart) {
   ctx.lineTo(x + 56, roofBotY + 2);
   ctx.stroke();
 
-  // Hanging BAKSO sign under the roof's front edge.
+  // Big BAKSO sign board mounted on the roof's front face — large and
+  // high-contrast, clear of the balloons and pot, so the cart is named
+  // at a glance even small.
   ctx.fillStyle = '#14213d';
-  roundedRect(ctx, x - 32, roofBotY + 3, 64, 17, 3);
+  roundedRect(ctx, x - 44, roofTopY + 2, 88, 22, 4);
   ctx.fill();
   ctx.strokeStyle = '#ffd60a';
-  ctx.lineWidth = 1.4;
-  roundedRect(ctx, x - 32, roofBotY + 3, 64, 17, 3);
+  ctx.lineWidth = 2;
+  roundedRect(ctx, x - 44, roofTopY + 2, 88, 22, 4);
   ctx.stroke();
   ctx.fillStyle = '#fff7cc';
-  ctx.font = 'bold 11px Arial, sans-serif';
+  ctx.font = 'bold 16px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('BAKSO', x, roofBotY + 12);
+  ctx.fillText('BAKSO', x, roofTopY + 14);
 
   // Glass display case with meatballs and stacked bowls.
   ctx.fillStyle = 'rgba(186,230,253,0.32)';

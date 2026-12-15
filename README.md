@@ -36,8 +36,10 @@ from the total; a wrong click deducts **5 seconds**, not points.
 **Mistakes are counted per set** and reset to 0/3 at the start of every
 set — three mistakes within one set fail that set. Restarting a set
 rolls the total back to its value at that set's start. The screenshots
-show one run under this formula: 2500 = 2200 + 100+200; 3450 = 2500 +
-300+400+400 − 150; 4550 = 4400 + 100+200 − 150; 6600 = 4400 + 2200.
+show one continuous run on a single locked seed (Set 1, Set 2, then
+Set 3 twice — the hint and win frames are the same puzzle) under this
+formula: 300 = 100+200; 3450 = 2200 + 100+200+300+400+400 − 150;
+4550 = 4400 + 100+200 − 150; 6600 = 4400 + 2200.
 Finishing a set awards 1–3 stars (3★: no mistakes and at least 40% of
 the time left; 2★: at most one mistake and 20% left; otherwise 1★).
 
