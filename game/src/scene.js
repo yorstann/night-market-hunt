@@ -142,10 +142,11 @@ export function generateScene(setIndex, random) {
   // A bicycle parked by the right lamp post.
   objects.push({ id: 'bicycle', kind: 'bicycle', x: 546, y: 356 });
 
-  // The pushcart (gerobak) stands centre stage in front of the stalls —
-  // the market's hero prop, with a striped umbrella the hunt can repaint.
+  // The bakso pushcart (gerobak bakso) stands centre stage in front of
+  // the stalls — the market's hero prop, with a tarp roof the hunt can
+  // repaint, a glass display case and a big steel broth pot.
   objects.push({
-    id: 'cart', kind: 'cart', x: 300, y: 368, umbrella: '#00c2a8', umbrellaAlt: '#e0fff8',
+    id: 'cart', kind: 'cart', x: 300, y: 368, tarp: '#00c2a8', tarpAlt: '#e0fff8',
   });
 
   // Shoppers: one per slot so they never overlap each other badly.

@@ -52,8 +52,17 @@ body {
   white-space: nowrap;
 }
 
-#found-counter { color: #fde68a; }
-#score-counter { color: #fbbf24; }
+#found-counter {
+  color: #fef08a;
+  font-size: 24px;
+  letter-spacing: 0.4px;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+}
+#score-counter {
+  color: #fbbf24;
+  font-size: 18px;
+  opacity: 0.92;
+}
 #streak-counter { color: #fb923c; }
 #mistake-counter { color: #fda4af; }
 
@@ -98,10 +107,11 @@ button.gold {
 }
 
 #time-label {
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 23px;
+  font-weight: 900;
   color: #fef9c3;
-  min-width: 92px;
+  min-width: 104px;
+  text-shadow: 0 0 10px rgba(254, 249, 195, 0.4);
 }
 
 .timer-track {

@@ -198,7 +198,7 @@ export function useHint(game) {
   level.hint = target;
   level.hintTimeLeft = HINT_SECONDS;
   level.hintRadius = radiusFor(target);
-  game.message = `Hint (−${HINT_COST}): look inside the golden ring.`;
+  game.message = `Hint (−${HINT_COST}): look inside the glowing ring.`;
   return true;
 }
 

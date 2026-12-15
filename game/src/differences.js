@@ -109,9 +109,9 @@ export function injectDifferences(leftObjects, random, subtle) {
     // will sit fully inside the picture instead of clipping its edge.
     const bikeCentre = { x: 546, y: 336 };
     const clearOfBike = (c) => setIndex === 0 || distance(c.x, c.y, bikeCentre.x, bikeCentre.y) >= 74;
-    // Keep the swap clear of the pushcart umbrella so it can be repainted
-    // as its own difference in sets 1-2.
-    const cartCentre = { x: 300, y: 298 };
+    // Keep the swap clear of the bakso cart's tarp roof so it can be
+    // repainted as its own difference in sets 1-2.
+    const cartCentre = { x: 300, y: 251 };
     const clearOfCart = (c) => distance(c.x, c.y, cartCentre.x, cartCentre.y) >= 74;
     const ringFits = (c) => c.x >= 58 && c.x <= 542;
     let chosen = null;
@@ -238,11 +238,11 @@ export function injectDifferences(leftObjects, random, subtle) {
   }
 
   function tryCartRecolor() {
-    // The pushcart's umbrella gets repainted — a hero-object change.
+    // The bakso cart's tarp roof gets repainted — a hero-object change.
     const cart = ofKind('cart')[0];
     if (!cart) return false;
-    if (addDifference({ objectId: cart.id, type: 'recolor', x: cart.x, y: cart.y - 70, r: 38 })) {
-      byId.get(cart.id).umbrella = subtle ? '#ff9500' : '#ff3b30';
+    if (addDifference({ objectId: cart.id, type: 'recolor', x: cart.x, y: cart.y - 117, r: 38 })) {
+      byId.get(cart.id).tarp = subtle ? '#ff9500' : '#ff3b30';
       return true;
     }
     return false;

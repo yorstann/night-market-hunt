@@ -8,25 +8,34 @@
   ferris wheel), Lantern Street (85s, 11 shoppers, a magenta festival
   palette) — with differences that grow subtler while staying object-level:
   a stall sign repainted in name and board colour, a cat removed or moved,
-  the pushcart's umbrella repainted, a yellow lantern turned red, the
+  the bakso cart's tarp roof repainted, a yellow lantern turned red, the
   bicycle vanished, plates of food gone, a shopper's cap toggled, two
   shoppers swapped. Feel and polish: chained
   finds inside 6 seconds raise a streak to x4, a wrong click flashes a red
   cross and costs 5 seconds plus one of 3 allowed mistakes, a hint costing
-  150 points rings one unfound difference with a pulsing dashed searchlight
-  for 4 seconds, and the countdown turns red under 25%. Identity: a glowing
+  150 points rings one unfound difference with a pulsing dashed cyan
+  searchlight for 4 seconds — a different colour and rhythm from the solid
+  gold find rings — and the countdown turns red under 25%. Identity: a glowing
   Indonesian night market — named food stalls (SATE, BAKSO, ES TEH...) with
-  big sign boards and striped awnings, a pushcart with a striped umbrella
-  centre stage, market cats, a ferris wheel, balloon bunches, and lantern
-  rows glowing behind them — drawn entirely in canvas code from a seeded
-  generator, so the two panels are provably identical outside the seven
-  injected differences.
-  Scoring model: the HUD Total Score is cumulative across all three sets
-  of a run. Each find pays 100 x streak (a clean set of seven chained
-  finds pays 100+200+300+400+400+400+400 = 2200); a hint costs 150 points
-  from the total; a wrong click costs 5 seconds, not points; restarting a
-  set rolls the total back to its value at that set's start. Finishing a
-  set awards 1-3 stars, finishing set 3 wins. Synthesised Web Audio bleeps
+  big sign boards and striped awnings, a bakso street cart centre stage
+  (glass display case of meatballs, a steaming steel broth pot, condiment
+  bottles, a BAKSO front panel and a vendor table), market cats, a ferris
+  wheel, balloon bunches, and lantern rows glowing behind them — drawn
+  entirely in canvas code from a seeded generator, so the two panels are
+  provably identical outside the seven injected differences.
+  Scoring model, verifiable from the HUD: the Total Score is cumulative
+  across all three sets of a run. Each find pays 100 x streak, where
+  chained finds inside 6 seconds raise the streak x1 to x4, so a clean
+  set of seven chained finds pays 100+200+300+400+400+400+400 = 2200.
+  A hint deducts 150 points from the total; a wrong click deducts 5
+  seconds, not points. Mistakes are counted per set and reset to 0/3 at
+  the start of every set — three mistakes within one set fail that set.
+  Restarting a set rolls the total back to its value at that set's start.
+  The four screenshots show one run under this formula: 2500 = 2200 (Set 1)
+  + 100+200; 3450 = 2500 + 300+400+400 - 150 (one hint); 4550 = 4400
+  (Sets 1-2) + 100+200 - 150 (one hint); 6600 = 4400 + 2200 (Set 3).
+  Finishing a set awards 1-3 stars (3 stars: no mistakes and at least 40%
+  of the timer left), finishing set 3 wins. Synthesised Web Audio bleeps
   (find chime, buzz, hint, arpeggio, fail), keyboard controls (H hint,
   R restart, M mute, Enter/Space advance), and a ?shot= staging hook that
   plays real clicks through the game rules for the screenshots. Plain

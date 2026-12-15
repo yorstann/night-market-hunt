@@ -632,73 +632,154 @@ function drawCat(ctx, cat) {
   ctx.restore();
 }
 
-// The pushcart: striped umbrella over a jar-lined box on spoked wheels.
+// The bakso pushcart (gerobak bakso): a slanted tarp roof over a glass
+// display case of meatballs and stacked bowls, a big steel broth pot with
+// steam, condiment bottles, a BAKSO front panel, spoked cart wheels and a
+// small vendor table — unmistakably an Indonesian street-food cart.
 function drawCart(ctx, cart) {
   const x = cart.x;
   const groundY = cart.y;
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
-  ctx.ellipse(x, groundY + 3, 54, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, groundY + 3, 62, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Umbrella dome in alternating wedges.
-  const domeY = groundY - 62;
+  // Support poles.
+  ctx.fillStyle = '#5b3a1e';
+  ctx.fillRect(x - 46, groundY - 104, 4, 62);
+  ctx.fillRect(x + 42, groundY - 108, 4, 66);
+
+  // Slanted tarp roof in alternating stripes, tall enough to read over
+  // the shoppers' heads.
+  const roofTopY = groundY - 130;
+  const roofBotY = groundY - 104;
   for (let i = 0; i < 6; i += 1) {
-    ctx.fillStyle = i % 2 === 0 ? cart.umbrella : cart.umbrellaAlt;
+    const x0 = x - 56 + i * 18.7;
+    ctx.fillStyle = i % 2 === 0 ? cart.tarp : cart.tarpAlt;
     ctx.beginPath();
-    ctx.moveTo(x, domeY);
-    ctx.arc(x, domeY, 48, Math.PI + (i * Math.PI) / 6, Math.PI + ((i + 1) * Math.PI) / 6);
+    ctx.moveTo(x0, roofBotY + (i % 2) * 2);
+    ctx.lineTo(x0 + 8, roofTopY + i * 1.2);
+    ctx.lineTo(x0 + 26.7, roofTopY + (i + 1) * 1.2);
+    ctx.lineTo(x0 + 18.7, roofBotY + ((i + 1) % 2) * 2);
     ctx.closePath();
     ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(60,30,10,0.55)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(60,30,10,0.5)';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.arc(x, domeY, 48, Math.PI, 0);
+  ctx.moveTo(x - 56, roofBotY);
+  ctx.lineTo(x - 48, roofTopY);
+  ctx.lineTo(x + 56, roofTopY + 7);
+  ctx.lineTo(x + 56, roofBotY + 2);
   ctx.stroke();
-  ctx.fillStyle = '#ffd60a';
-  ctx.beginPath();
-  ctx.arc(x, domeY - 48, 3.4, 0, Math.PI * 2);
-  ctx.fill();
 
-  // Pole and box with snack jars.
-  ctx.fillStyle = '#5b3a1e';
-  ctx.fillRect(x - 2, domeY, 4, 32);
-  ctx.fillStyle = '#92400e';
-  roundedRect(ctx, x - 38, groundY - 32, 76, 24, 4);
+  // Hanging BAKSO sign under the roof's front edge.
+  ctx.fillStyle = '#14213d';
+  roundedRect(ctx, x - 32, roofBotY + 3, 64, 17, 3);
   ctx.fill();
-  ctx.fillStyle = '#b45309';
-  roundedRect(ctx, x - 42, groundY - 36, 84, 7, 3);
+  ctx.strokeStyle = '#ffd60a';
+  ctx.lineWidth = 1.4;
+  roundedRect(ctx, x - 32, roofBotY + 3, 64, 17, 3);
+  ctx.stroke();
+  ctx.fillStyle = '#fff7cc';
+  ctx.font = 'bold 11px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('BAKSO', x, roofBotY + 12);
+
+  // Glass display case with meatballs and stacked bowls.
+  ctx.fillStyle = 'rgba(186,230,253,0.32)';
+  roundedRect(ctx, x - 48, groundY - 98, 42, 52, 3);
   ctx.fill();
-  const jarColours = ['#ffd60a', '#ff4d6d', '#7ee82e'];
-  jarColours.forEach((colour, i) => {
-    ctx.fillStyle = colour;
-    roundedRect(ctx, x - 30 + i * 22, groundY - 46, 13, 11, 2);
+  ctx.fillStyle = '#7c4a21';
+  [[-38, -62], [-28, -62], [-18, -62], [-33, -71], [-23, -71]].forEach(([dx, dy]) => {
+    ctx.beginPath();
+    ctx.arc(x + dx, groundY + dy, 4.8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#fef9c3';
-    ctx.fillRect(x - 30 + i * 22, groundY - 46, 13, 3);
+  });
+  ctx.fillStyle = '#fef9c3';
+  [-82, -89].forEach((dy) => {
+    ctx.beginPath();
+    ctx.ellipse(x - 18, groundY + dy, 8.5, 3.4, 0, 0, Math.PI);
+    ctx.fill();
+  });
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  roundedRect(ctx, x - 48, groundY - 98, 42, 52, 3);
+  ctx.stroke();
+
+  // Big steel broth pot with steam.
+  const potX = x + 24;
+  const potY = groundY - 92;
+  const steel = ctx.createLinearGradient(potX - 20, 0, potX + 20, 0);
+  steel.addColorStop(0, '#94a3b8');
+  steel.addColorStop(0.45, '#e2e8f0');
+  steel.addColorStop(1, '#64748b');
+  ctx.fillStyle = steel;
+  roundedRect(ctx, potX - 21, potY, 42, 34, 4);
+  ctx.fill();
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.ellipse(potX, potY + 1, 20, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.arc(potX, potY - 3, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(254,249,195,0.85)';
+  ctx.lineWidth = 2;
+  [-8, 2, 11].forEach((dx) => {
+    ctx.beginPath();
+    ctx.moveTo(potX + dx, potY - 8);
+    ctx.quadraticCurveTo(potX + dx - 3, potY - 14, potX + dx, potY - 20);
+    ctx.stroke();
   });
 
-  // Handle and spoked wheels.
+  // Counter with condiment bottles and the BAKSO front panel.
+  ctx.fillStyle = '#92400e';
+  roundedRect(ctx, x - 50, groundY - 42, 100, 24, 4);
+  ctx.fill();
+  ctx.fillStyle = '#b45309';
+  roundedRect(ctx, x - 54, groundY - 46, 108, 7, 3);
+  ctx.fill();
+  ['#ff3b30', '#ffd60a', '#30d158'].forEach((colour, i) => {
+    ctx.fillStyle = colour;
+    roundedRect(ctx, x - 4 + i * 9, groundY - 56, 6, 11, 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(x - 50, groundY - 24, 100, 4);
+
+  // Vendor table with a served bowl, beside the cart.
+  ctx.fillStyle = '#7c4a21';
+  ctx.fillRect(x + 58, groundY - 22, 30, 4);
+  ctx.fillRect(x + 61, groundY - 18, 3, 18);
+  ctx.fillRect(x + 82, groundY - 18, 3, 18);
+  ctx.fillStyle = '#fef9c3';
+  ctx.beginPath();
+  ctx.ellipse(x + 73, groundY - 23, 7, 3, 0, 0, Math.PI);
+  ctx.fill();
+
+  // Push handle and spoked wheels.
   ctx.strokeStyle = '#fde68a';
   ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.moveTo(x + 38, groundY - 24);
-  ctx.lineTo(x + 56, groundY - 34);
+  ctx.moveTo(x + 50, groundY - 30);
+  ctx.lineTo(x + 64, groundY - 38);
   ctx.stroke();
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.arc(x - 24, groundY - 6, 13, 0, Math.PI * 2);
+  ctx.arc(x - 30, groundY - 6, 13, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(x - 37, groundY - 6);
-  ctx.lineTo(x - 11, groundY - 6);
-  ctx.moveTo(x - 24, groundY - 19);
-  ctx.lineTo(x - 24, groundY + 7);
+  ctx.moveTo(x - 43, groundY - 6);
+  ctx.lineTo(x - 17, groundY - 6);
+  ctx.moveTo(x - 30, groundY - 19);
+  ctx.lineTo(x - 30, groundY + 7);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(x + 26, groundY - 2, 7.5, 0, Math.PI * 2);
+  ctx.arc(x + 34, groundY - 3, 8, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }
@@ -734,25 +815,26 @@ export function drawPanel(ctx, objects, level, meta) {
 
   if (!level) return;
 
-  // Hint searchlight: a pulsing dashed golden ring with a soft glow around
-  // one unfound difference — visibly different from a solid found marker.
+  // Hint searchlight: a pulsing dashed cyan ring with a soft glow around
+  // one unfound difference — a different colour and rhythm from the solid
+  // gold found markers, so the two can never be confused.
   if (level.hint && level.hintTimeLeft > 0) {
     const pulse = Math.sin((performance.now() / 1000) * 4.2);
     const radius = level.hintRadius + pulse * 4;
     ctx.save();
-    glow(ctx, level.hint.x, level.hint.y, radius * 1.6, '#facc15', 0.4 + pulse * 0.1);
-    ctx.fillStyle = 'rgba(250,204,21,0.2)';
+    glow(ctx, level.hint.x, level.hint.y, radius * 1.6, '#2dd4bf', 0.4 + pulse * 0.1);
+    ctx.fillStyle = 'rgba(45,212,191,0.16)';
     ctx.beginPath();
     ctx.arc(level.hint.x, level.hint.y, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#fde047';
+    ctx.strokeStyle = '#5eead4';
     ctx.lineWidth = 4.4;
     ctx.setLineDash([10, 6]);
     ctx.beginPath();
     ctx.arc(level.hint.x, level.hint.y, radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(253,224,71,0.55)';
+    ctx.strokeStyle = 'rgba(94,234,212,0.55)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(level.hint.x, level.hint.y, radius + 7 + pulse * 2, 0, Math.PI * 2);
@@ -760,46 +842,47 @@ export function drawPanel(ctx, objects, level, meta) {
     ctx.restore();
   }
 
-  // Found markers: a thick gold ring with a warm glow and a small check
-  // badge, identical on both panels and readable at thumbnail size.
+  // Found markers: a solid gold ring with a warm glow and a small check
+  // badge, identical on both panels — slim enough to leave the character
+  // or object inside it visible, still readable at thumbnail size.
   for (const diff of level.differences) {
     if (!diff.found) continue;
-    const ringR = diff.r + 5;
+    const ringR = diff.r + 3;
     ctx.save();
-    glow(ctx, diff.x, diff.y, ringR * 1.8, '#f59e0b', 0.38);
-    ctx.strokeStyle = 'rgba(250,204,21,0.42)';
-    ctx.lineWidth = 11;
+    glow(ctx, diff.x, diff.y, ringR * 1.7, '#f59e0b', 0.32);
+    ctx.strokeStyle = 'rgba(250,204,21,0.36)';
+    ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.arc(diff.x, diff.y, ringR, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#ffd60a';
-    ctx.lineWidth = 5.4;
+    ctx.lineWidth = 4.4;
     ctx.beginPath();
     ctx.arc(diff.x, diff.y, ringR, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(diff.x, diff.y, ringR - 3.4, 0, Math.PI * 2);
+    ctx.arc(diff.x, diff.y, ringR - 3, 0, Math.PI * 2);
     ctx.stroke();
     // Check badge at the ring's upper right.
     const bx = diff.x + ringR * 0.72;
     const by = diff.y - ringR * 0.72;
     ctx.fillStyle = '#ffd60a';
     ctx.beginPath();
-    ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
+    ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.7;
     ctx.beginPath();
-    ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
+    ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#713f12';
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(bx - 4.2, by + 0.4);
-    ctx.lineTo(bx - 1.2, by + 3.6);
-    ctx.lineTo(bx + 4.8, by - 3.8);
+    ctx.moveTo(bx - 3.8, by + 0.4);
+    ctx.lineTo(bx - 1.1, by + 3.2);
+    ctx.lineTo(bx + 4.3, by - 3.4);
     ctx.stroke();
     ctx.restore();
   }

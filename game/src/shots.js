@@ -7,8 +7,10 @@
 // sets): the cover opens mid-run in the dramatic Ferris Lane with two finds
 // banked for 2500; the tense shot continues that set to five finds, one
 // mistake and a drained timer for 3450; the hint shot moves into the
-// festival Lantern Street, two finds in with a paid hint glowing, for 4550;
-// the complete shot finishes Set 3 for a 6600-point win with nine stars.
+// festival Lantern Street, two quick finds in with a paid hint glowing at
+// 1:22, for 4550; the complete shot finishes Set 3 at 0:46 — the last five
+// finds spread over 36 seconds of honest searching, roughly seven seconds
+// per find — for a 6600-point win with nine stars.
 
 import { clickScene, nextLevel, startRun, updateGame, useHint } from './game.js';
 
@@ -66,31 +68,34 @@ export function stageShot(game, shot) {
     clickScene(game, 300, 14);
     while (game.level.timeLeft > 24) updateGame(game, 0.25);
   } else if (shot === 'hint') {
-    // Lantern Street after two cleared sets (4400): two finds banked, then
-    // a paid hint glowing over a third spot. Total Score 4550, no mistakes.
+    // Lantern Street after two cleared sets (4400): two quick finds in the
+    // first seconds, then a paid hint glowing over a third spot at 1:22.
+    // Total Score 4550, no mistakes.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);
     completeCurrentSet(game);
     nextLevel(game);
-    advance(game, 12);
+    advance(game, 2);
     find(game, 0);
     advance(game, 0.5);
     find(game, 1);
     useHint(game);
-    advance(game, 1.5);
+    advance(game, 0.5);
   } else if (shot === 'complete') {
-    // Lantern Street finished cleanly: 7/7, the win card with nine stars,
+    // Lantern Street finished cleanly at 0:46: the seven finds spread over
+    // 39 seconds (about 5.5 seconds of searching between chained finds,
+    // inside the 6-second streak window), the win card with nine stars,
     // and a cumulative Total Score of 6600 — the strongest proof frame.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);
     completeCurrentSet(game);
     nextLevel(game);
-    advance(game, 4);
+    advance(game, 6);
     for (let i = 0; i < 7; i += 1) {
       find(game, i);
-      if (i < 6) advance(game, 3);
+      if (i < 6) advance(game, 5.5);
     }
   }
   return game;

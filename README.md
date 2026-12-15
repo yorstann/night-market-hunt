@@ -5,9 +5,10 @@
 ![Reward](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/reward?repo=yorstann/night-market-hunt)
 
 A spot-the-difference game set in a glowing Indonesian night market. Two
-canvas pictures of food stalls with big sign boards, a pushcart with a
-striped umbrella, shoppers and market cats sit side by side — seven
-sneaky differences hide between them. Click either
+canvas pictures of food stalls with big sign boards, a bakso street
+cart with a glass display case and a steaming steel pot, shoppers and
+market cats sit side by side — seven sneaky differences hide between
+them. Click either
 picture to ring a find in gold, chain finds to build a streak worth up to
 ×4, and mind the clock: wrong clicks cost 5 seconds, three mistakes end the
 set, and a hint that rings one hidden difference costs 150 points. Clear
@@ -17,10 +18,10 @@ per set.
 Every scene is generated from a seed, and the right picture is built by
 cloning the left and changing exactly seven things — each one a small
 market story that gets subtler per set: a stall sign is repainted (ES TEH
-becomes ES JERUK), a cat vanishes or moves house, the pushcart's umbrella
-is repainted, a yellow lantern turns red, the bicycle disappears, plates
-of food go missing, a shopper's cap comes off, two shoppers swap places.
-The panels are identical
+becomes ES JERUK), a cat vanishes or moves house, the bakso cart's tarp
+roof is repainted, a yellow lantern turns red, the bicycle disappears,
+plates of food go missing, a shopper's cap comes off, two shoppers swap
+places. The panels are identical
 everywhere else. Everything is drawn in canvas code with synthesised Web
 Audio bleeps: no libraries, no network, no image files.
 
@@ -29,12 +30,15 @@ Audio bleeps: no libraries, no network, no image files.
 The HUD **Total Score** is cumulative across all three sets of a run.
 Each find pays **100 × streak**, where chained finds inside 6 seconds
 raise the streak from ×1 up to ×4 — a clean set of seven chained finds
-pays 100+200+300+400+400+400+400 = 2200. A hint costs **150 points**
-from the total; a wrong click costs **5 seconds** (and one of three
-allowed mistakes), not points. Restarting a set rolls the total back to
-its value at that set's start. Finishing a set awards 1–3 stars (3★:
-no mistakes and at least 40% of the time left; 2★: at most one mistake
-and 20% left; otherwise 1★).
+pays 100+200+300+400+400+400+400 = 2200. A hint deducts **150 points**
+from the total; a wrong click deducts **5 seconds**, not points.
+**Mistakes are counted per set** and reset to 0/3 at the start of every
+set — three mistakes within one set fail that set. Restarting a set
+rolls the total back to its value at that set's start. The screenshots
+show one run under this formula: 2500 = 2200 + 100+200; 3450 = 2500 +
+300+400+400 − 150; 4550 = 4400 + 100+200 − 150; 6600 = 4400 + 2200.
+Finishing a set awards 1–3 stars (3★: no mistakes and at least 40% of
+the time left; 2★: at most one mistake and 20% left; otherwise 1★).
 
 ## Run it
 
