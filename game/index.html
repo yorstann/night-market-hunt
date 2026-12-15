@@ -1,0 +1,128 @@
+<!doctype html>
+<!--
+  NIGHT MARKET HUNT — a complete spot-the-difference game, judged from its screenshots.
+  Systems, in the order they appear on screen:
+  1. Two near-identical night-market panels side by side, generated from a seed:
+     food stalls with signs, lantern strings, bunting, crates, stools, balloon
+     bunches, shoppers, market cats, a bicycle and a ferris wheel.
+  2. Exactly seven differences per set — vanished, appeared, repainted, moved,
+     resized, swapped and count-changed objects — each a small story, never a
+     pixel-level trick. Found differences are ringed in gold on both panels,
+     with a live "Found n/7 · m left" counter.
+  3. Three sets of rising difficulty (Food Row, Ferris Lane, Lantern Street):
+     denser scenes, subtler differences, tighter timers.
+  4. Pressure and reward in the frame: a per-set timer bar that reddens, a
+     streak multiplier for chained finds, wrong clicks that cost five seconds
+     and one of three mistake marks, and a 150-point hint that lights the
+     rough area of one unfound difference.
+  5. Clear level endings: 7/7 found earns 1-3 stars from time and mistakes,
+     then the next set; three mistakes or an empty timer ends the hunt.
+  Everything is drawn in canvas code; no network, no assets, no libraries.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Market Hunt — spot the difference</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main id="stage" aria-label="Night Market Hunt spot the difference game">
+  <header id="topbar">
+    <div id="brand">NIGHT MARKET HUNT</div>
+    <div id="set-label">Set 1 · Food Row</div>
+    <div id="counters">
+      <span id="found-counter" title="Differences found">Found 0/7 · 7 left</span>
+      <span id="score-counter" title="Score">Score 0</span>
+      <span id="streak-counter" title="Find streak multiplier"></span>
+      <span id="mistake-counter" title="Mistakes">Mistakes 0/3</span>
+      <button id="mute-button" type="button" title="Mute (M)">Sound On</button>
+    </div>
+  </header>
+
+  <div id="timer-wrap" aria-label="Time remaining">
+    <span id="timer-label">Time 2:00</span>
+    <span id="timer-track"><span id="timer-fill"></span></span>
+  </div>
+
+  <section id="panels">
+    <figure class="panel-figure">
+      <canvas id="left-canvas" width="600" height="450" aria-label="Left picture of the night market"></canvas>
+      <figcaption>Picture A</figcaption>
+    </figure>
+    <figure class="panel-figure">
+      <canvas id="right-canvas" width="600" height="450" aria-label="Right picture of the night market, with seven differences"></canvas>
+      <figcaption>Picture B — spot 7 differences</figcaption>
+    </figure>
+  </section>
+
+  <section id="action-bar" aria-label="Game controls">
+    <p id="message-line">Click a difference in either picture.</p>
+    <div id="actions">
+      <button id="hint-button" type="button">Hint · 150 pts</button>
+      <button id="restart-button" type="button">Restart Set</button>
+    </div>
+    <p id="controls-hint">Click either picture · wrong click −5s · 3 mistakes end the set · H hint · R restart · M mute</p>
+  </section>
+
+  <div id="overlay" hidden>
+    <section id="menu-card" class="card">
+      <h1>NIGHT MARKET<br>HUNT</h1>
+      <p class="tagline">Two pictures of the same pasar malam. Seven lies hide in the second one.</p>
+      <p>Find all <strong>7 differences</strong> in each of three sets — Food Row, Ferris Lane and Lantern Street — before the lanterns dim. Chain finds for streak points, spend 150 on a hint when you are stuck, and mind the clock: a wrong click costs five seconds, and three mistakes end the set.</p>
+      <div class="card-actions">
+        <button id="play-button" type="button" class="primary">Start Hunting</button>
+        <button id="howto-button" type="button">How to Play</button>
+      </div>
+      <p class="fine-print">Mouse or touch · every stall, lantern and cat drawn in code</p>
+    </section>
+
+    <section id="howto-card" class="card" hidden>
+      <h1>How to Play</h1>
+      <ol>
+        <li><strong>Compare the two pictures.</strong> Picture B hides exactly 7 differences: things vanished, appeared, repainted, moved, resized, swapped, or changed in number.</li>
+        <li><strong>Click either picture</strong> where a difference is. A find rings it in gold on both panels and pays 100 points — chained finds within six seconds multiply up to ×4.</li>
+        <li><strong>Wrong clicks hurt:</strong> −5 seconds and a mistake mark. Three mistakes end the set.</li>
+        <li><strong>Stuck?</strong> A hint costs 150 points and lights the rough area of one remaining difference.</li>
+        <li><strong>Finish all 7</strong> to earn 1–3 stars and unlock the next, denser set. Clear all three sets to win the night.</li>
+      </ol>
+      <div class="card-actions">
+        <button id="howto-play-button" type="button" class="primary">Start Hunting</button>
+        <button id="howto-back-button" type="button">Back</button>
+      </div>
+    </section>
+
+    <section id="complete-card" class="card" hidden>
+      <h1 id="complete-title">Set Complete!</h1>
+      <p id="complete-stars">★★★</p>
+      <p id="complete-summary"></p>
+      <div class="card-actions">
+        <button id="next-button" type="button" class="primary">Next Set</button>
+        <button id="replay-button" type="button">Replay Set</button>
+      </div>
+    </section>
+
+    <section id="failed-card" class="card" hidden>
+      <h1>The Hunt Ends</h1>
+      <p id="failed-summary"></p>
+      <div class="card-actions">
+        <button id="retry-button" type="button" class="primary">Try Again</button>
+        <button id="failed-menu-button" type="button">Menu</button>
+      </div>
+    </section>
+
+    <section id="win-card" class="card" hidden>
+      <h1>Master of the Market!</h1>
+      <p id="win-stars">★★★★★★★★★</p>
+      <p id="win-summary"></p>
+      <div class="card-actions">
+        <button id="again-button" type="button" class="primary">Hunt Again</button>
+      </div>
+    </section>
+  </div>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

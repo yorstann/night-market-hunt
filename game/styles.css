@@ -1,0 +1,133 @@
+/* Night Market Hunt — interface styling.
+   The two market pictures are painted on canvases; the DOM is a warm frame
+   around them: a top bar with the hunt counters, a timer bar, and a low
+   action strip. Panels stay large so differences read at thumbnail size. */
+
+:root {
+  --ink: #fff7e6;
+  --ink-dim: #e7cfa8;
+  --panel: rgba(24, 12, 32, 0.86);
+  --panel-edge: rgba(251, 191, 36, 0.45);
+  --gold: #fbbf24;
+  --teal: #2dd4bf;
+  --danger: #f87171;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #150a24;
+  font-family: var(--font);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+#stage {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #1b1040, #2a1230);
+}
+
+/* ---------- top bar ---------- */
+
+#topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px 6px;
+}
+
+#brand { font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #fde68a; text-shadow: 0 0 14px rgba(249, 115, 22, 0.65); }
+#set-label { font-size: 17px; font-weight: 700; color: var(--teal); }
+
+#counters { display: flex; align-items: center; gap: 16px; font-size: 18px; font-weight: 800; white-space: nowrap; }
+#found-counter { color: #fde047; }
+#score-counter { color: var(--gold); }
+#streak-counter { color: #fb923c; min-width: 86px; }
+#mistake-counter { color: #fca5a5; }
+
+button {
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  background: rgba(88, 28, 80, 0.85);
+  border: 1.5px solid var(--panel-edge);
+  border-radius: 9px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: rgba(120, 40, 100, 0.95); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: linear-gradient(180deg, #d97706, #b45309); border-color: #fcd34d; color: #fffbeb; font-size: 18px; padding: 11px 28px; }
+
+/* ---------- timer ---------- */
+
+#timer-wrap { display: flex; align-items: center; gap: 12px; padding: 2px 16px 8px; }
+#timer-label { font-size: 17px; font-weight: 800; color: #fef9c3; min-width: 92px; }
+#timer-track { flex: 1; height: 14px; border: 1.5px solid var(--panel-edge); border-radius: 8px; background: rgba(0, 0, 0, 0.5); overflow: hidden; }
+#timer-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #34d399, #fbbf24); transition: width 0.2s linear; }
+#timer-fill.low { background: linear-gradient(90deg, #ef4444, #f97316); }
+
+/* ---------- panels ---------- */
+
+#panels { display: flex; gap: 14px; justify-content: center; padding: 0 12px; }
+.panel-figure { margin: 0; text-align: center; }
+.panel-figure canvas {
+  width: 600px;
+  height: 450px;
+  border: 3px solid var(--panel-edge);
+  border-radius: 12px;
+  cursor: crosshair;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+.panel-figure figcaption { margin-top: 5px; font-size: 15px; font-weight: 700; color: var(--ink-dim); letter-spacing: 0.6px; }
+
+/* ---------- action strip ---------- */
+
+#action-bar { text-align: center; padding: 6px 16px 0; }
+#message-line { margin: 0 0 6px; font-size: 18px; font-weight: 700; min-height: 24px; color: #fef9c3; }
+#actions { display: flex; gap: 12px; justify-content: center; }
+#hint-button { background: linear-gradient(180deg, #92600a, #7c4a03); border-color: #fde047; }
+#controls-hint { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-dim); }
+
+/* ---------- overlays ---------- */
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 4, 20, 0.38);
+}
+
+.card {
+  width: 500px;
+  max-width: 92%;
+  background: var(--panel);
+  border: 2px solid var(--panel-edge);
+  border-radius: 18px;
+  padding: 26px 32px;
+  text-align: center;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6);
+}
+
+.card h1 { margin: 0 0 12px; font-size: 36px; letter-spacing: 2px; color: #fde68a; }
+.card p { font-size: 16.5px; line-height: 1.5; }
+.card .tagline { font-size: 18px; color: #fde047; font-weight: 700; }
+.card ol { text-align: left; font-size: 15.5px; line-height: 1.55; padding-left: 22px; }
+.card-actions { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+.fine-print { font-size: 13px; color: var(--ink-dim); }
+
+#complete-stars, #win-stars { font-size: 40px; color: #fde047; margin: 4px 0; text-shadow: 0 0 16px rgba(249, 115, 22, 0.8); letter-spacing: 6px; }
+
+#status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
