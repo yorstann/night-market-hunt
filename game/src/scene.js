@@ -14,18 +14,19 @@ const SIGN_NAMES = [
   'ROTI BAKAR', 'KOPI', 'SOTO', 'NASI UDUK', 'CILOK',
 ];
 
-// [awning colour, stripe colour]
+// [awning colour, stripe colour] — deliberately saturated so the stalls
+// punch through at thumbnail size.
 const AWNING_PALETTES = [
-  ['#ef4444', '#fef3c7'],
-  ['#14b8a6', '#ecfeff'],
-  ['#f59e0b', '#fff7ed'],
-  ['#ec4899', '#fdf2f8'],
-  ['#3b82f6', '#eff6ff'],
-  ['#22c55e', '#f0fdf4'],
+  ['#ff3b30', '#fff3c4'],
+  ['#00c2a8', '#e0fff8'],
+  ['#ff9500', '#fff3e0'],
+  ['#ff2e93', '#ffe0f0'],
+  ['#0a84ff', '#e0f0ff'],
+  ['#30d158', '#e2ffe8'],
 ];
 
-const FOOD_COLOURS = ['#f97316', '#facc15', '#84cc16', '#ef4444', '#a855f7', '#fde68a'];
-const LANTERN_COLOURS = ['#fbbf24', '#fb7185', '#fde68a', '#fda4af', '#fcd34d', '#fca5a5'];
+const FOOD_COLOURS = ['#ff7a1a', '#ffd60a', '#7ee82e', '#ff453a', '#bf5af2', '#ffe066'];
+const LANTERN_COLOURS = ['#ffb020', '#ff4d6d', '#ffe066', '#ff8fa3', '#ffd60a', '#ff6b6b'];
 const SHIRT_COLOURS = [
   '#22c55e', '#3b82f6', '#f97316', '#ec4899', '#a855f7',
   '#14b8a6', '#facc15', '#ef4444', '#f8fafc', '#38bdf8', '#84cc16',
@@ -70,6 +71,7 @@ export function generateScene(setIndex, random) {
       awning: palette[0],
       awningAlt: palette[1],
       sign: signs[i],
+      signBg: '#14213d',
       food: [random.pick(FOOD_COLOURS), random.pick(FOOD_COLOURS), random.pick(FOOD_COLOURS)],
     });
   });
@@ -116,8 +118,8 @@ export function generateScene(setIndex, random) {
     });
   });
 
-  // Potted plants between the stalls.
-  [20, 152, 296, 440, 580].forEach((x, i) => {
+  // Potted plants between the stalls (the centre gap belongs to the cart).
+  [20, 152, 440, 580].forEach((x, i) => {
     objects.push({
       id: `plant-${i}`,
       kind: 'plant',
@@ -140,6 +142,12 @@ export function generateScene(setIndex, random) {
   // A bicycle parked by the right lamp post.
   objects.push({ id: 'bicycle', kind: 'bicycle', x: 546, y: 356 });
 
+  // The pushcart (gerobak) stands centre stage in front of the stalls —
+  // the market's hero prop, with a striped umbrella the hunt can repaint.
+  objects.push({
+    id: 'cart', kind: 'cart', x: 300, y: 368, umbrella: '#00c2a8', umbrellaAlt: '#e0fff8',
+  });
+
   // Shoppers: one per slot so they never overlap each other badly.
   const shirts = random.shuffle(SHIRT_COLOURS);
   const slotWidth = 540 / set.people;
@@ -161,6 +169,7 @@ export function generateScene(setIndex, random) {
       hair: random.pick(HAIR_COLOURS),
       pants: random.pick(PANTS_COLOURS),
       hat: random.chance(0.45),
+      hatColor: '#dc2626',
       bag: random.chance(0.4),
     });
   }

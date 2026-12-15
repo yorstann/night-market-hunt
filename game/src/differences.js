@@ -12,21 +12,21 @@ import { BALLOON_OFFSETS, lanternRowY, personCentre } from './scene.js';
 export const DIFF_COUNT = 7;
 
 const STRONG_CONTRAST = {
-  '#ef4444': '#14b8a6',
-  '#14b8a6': '#f97316',
-  '#f59e0b': '#8b5cf6',
-  '#ec4899': '#22c55e',
-  '#3b82f6': '#f97316',
-  '#22c55e': '#ec4899',
+  '#ff3b30': '#00c2a8',
+  '#00c2a8': '#ff9500',
+  '#ff9500': '#bf5af2',
+  '#ff2e93': '#30d158',
+  '#0a84ff': '#ff9500',
+  '#30d158': '#ff2e93',
 };
 
 const SUBTLE_CONTRAST = {
-  '#ef4444': '#f97316',
-  '#14b8a6': '#22c55e',
-  '#f59e0b': '#facc15',
-  '#ec4899': '#a855f7',
-  '#3b82f6': '#38bdf8',
-  '#22c55e': '#84cc16',
+  '#ff3b30': '#ff9500',
+  '#00c2a8': '#30d158',
+  '#ff9500': '#ffd60a',
+  '#ff2e93': '#bf5af2',
+  '#0a84ff': '#64d2ff',
+  '#30d158': '#a6e22e',
 };
 
 const SHIRT_CONTRAST = {
@@ -51,7 +51,11 @@ const ALL_SIGNS = [
   'ES JERUK', 'MIE AYAM', 'SATE AYAM', 'ES KOPI',
 ];
 
-const YELLOW_LANTERNS = ['#fbbf24', '#fde68a', '#fcd34d'];
+const YELLOW_LANTERNS = ['#ffb020', '#ffe066', '#ffd60a'];
+
+// A repainted sign also gets a new board colour, so the change reads even
+// when the lettering is too small to make out.
+const SIGN_BOARD_COLOURS = ['#7f1d1d', '#14532d', '#713f12', '#581c87'];
 
 function cloneObjects(objects) {
   return JSON.parse(JSON.stringify(objects));
@@ -105,6 +109,10 @@ export function injectDifferences(leftObjects, random, subtle) {
     // will sit fully inside the picture instead of clipping its edge.
     const bikeCentre = { x: 546, y: 336 };
     const clearOfBike = (c) => setIndex === 0 || distance(c.x, c.y, bikeCentre.x, bikeCentre.y) >= 74;
+    // Keep the swap clear of the pushcart umbrella so it can be repainted
+    // as its own difference in sets 1-2.
+    const cartCentre = { x: 300, y: 298 };
+    const clearOfCart = (c) => distance(c.x, c.y, cartCentre.x, cartCentre.y) >= 74;
     const ringFits = (c) => c.x >= 58 && c.x <= 542;
     let chosen = null;
     let fallback = null;
@@ -117,8 +125,9 @@ export function injectDifferences(leftObjects, random, subtle) {
         const centreB = personCentre(b);
         if (!canPlace(centreA.x, centreA.y, 64) || !canPlace(centreB.x, centreB.y, 64)) continue;
         if (!fallback) fallback = [a, b, centreA, centreB];
-        if (clearOfBike(centreA) && clearOfBike(centreB)) {
-          if (!fallback || !clearOfBike(fallback[2]) || !clearOfBike(fallback[3])) {
+        if (clearOfBike(centreA) && clearOfBike(centreB) && clearOfCart(centreA) && clearOfCart(centreB)) {
+          if (!fallback || !clearOfBike(fallback[2]) || !clearOfBike(fallback[3])
+            || !clearOfCart(fallback[2]) || !clearOfCart(fallback[3])) {
             fallback = [a, b, centreA, centreB];
           }
           if (ringFits(centreA) && ringFits(centreB)) chosen = [a, b, centreA, centreB];
@@ -142,8 +151,10 @@ export function injectDifferences(leftObjects, random, subtle) {
     const usedSigns = new Set(leftObjects.filter((o) => o.kind === 'stall').map((o) => o.sign));
     const spareSigns = ALL_SIGNS.filter((s) => !usedSigns.has(s));
     for (const stall of ofKind('stall')) {
-      if (addDifference({ objectId: stall.id, type: 'sign', x: stall.x, y: stall.y - 31, r: 32 })) {
-        byId.get(stall.id).sign = random.pick(spareSigns);
+      if (addDifference({ objectId: stall.id, type: 'sign', x: stall.x, y: stall.y - 31, r: 40 })) {
+        const target = byId.get(stall.id);
+        target.sign = random.pick(spareSigns);
+        target.signBg = random.pick(SIGN_BOARD_COLOURS.filter((c) => c !== stall.signBg));
         return true;
       }
     }
@@ -162,10 +173,10 @@ export function injectDifferences(leftObjects, random, subtle) {
 
   function tryCatMove() {
     for (const cat of ofKind('cat')) {
-      const shift = subtle ? 30 : 48;
+      const shift = subtle ? 44 : 64;
       const direction = cat.x < 300 ? 1 : -1;
       const midX = cat.x + (direction * shift) / 2;
-      if (addDifference({ objectId: cat.id, type: 'move', x: midX, y: cat.y - 16, r: 32 })) {
+      if (addDifference({ objectId: cat.id, type: 'move', x: midX, y: cat.y - 16, r: subtle ? 30 : 34 })) {
         byId.get(cat.id).x = cat.x + direction * shift;
         return true;
       }
@@ -190,7 +201,7 @@ export function injectDifferences(leftObjects, random, subtle) {
     );
     for (const lantern of yellows) {
       if (addDifference({ objectId: lantern.id, type: 'recolor', x: lantern.x, y: lantern.y, r: 26 })) {
-        byId.get(lantern.id).color = subtle ? '#fb923c' : '#ef4444';
+        byId.get(lantern.id).color = subtle ? '#ff6b35' : '#ff2d2d';
         return true;
       }
     }
@@ -198,9 +209,12 @@ export function injectDifferences(leftObjects, random, subtle) {
   }
 
   function tryFoodRemove() {
+    // Two of the three plates vanish — unmistakable even in a thumbnail.
     for (const stall of ofKind('stall')) {
-      if (addDifference({ objectId: stall.id, type: 'remove', x: stall.x, y: stall.y + 23, r: 26 })) {
-        byId.get(stall.id).food[1] = null;
+      if (addDifference({ objectId: stall.id, type: 'remove', x: stall.x, y: stall.y + 23, r: 34 })) {
+        const target = byId.get(stall.id);
+        target.food[1] = null;
+        target.food[2] = null;
         return true;
       }
     }
@@ -213,9 +227,23 @@ export function injectDifferences(leftObjects, random, subtle) {
       const headX = person.x;
       const headY = person.y - 68 * person.scale;
       if (addDifference({ objectId: person.id, type: 'hat', x: headX, y: headY, r: 24 })) {
-        byId.get(person.id).hat = !person.hat;
+        const target = byId.get(person.id);
+        target.hat = !person.hat;
+        // A cap that appears is bright yellow; one that vanishes shows hair.
+        if (target.hat) target.hatColor = '#ffd60a';
         return true;
       }
+    }
+    return false;
+  }
+
+  function tryCartRecolor() {
+    // The pushcart's umbrella gets repainted — a hero-object change.
+    const cart = ofKind('cart')[0];
+    if (!cart) return false;
+    if (addDifference({ objectId: cart.id, type: 'recolor', x: cart.x, y: cart.y - 70, r: 38 })) {
+      byId.get(cart.id).umbrella = subtle ? '#ff9500' : '#ff3b30';
+      return true;
     }
     return false;
   }
@@ -227,7 +255,7 @@ export function injectDifferences(leftObjects, random, subtle) {
       const y = Math.round(lanternRowY(row, x));
       if (addDifference({ objectId: 'lantern-extra', type: 'add', x, y, r: 26 })) {
         rightObjects.push({
-          id: 'lantern-extra', kind: 'lantern', x, y, r: 12, color: '#fb7185', row,
+          id: 'lantern-extra', kind: 'lantern', x, y, r: 14, color: '#ff2e93', row,
         });
         return true;
       }
@@ -313,8 +341,8 @@ export function injectDifferences(leftObjects, random, subtle) {
   // set-flavoured changes, bold in Set 1 and subtler by Set 3.
   trySwap();
   const compositions = [
-    [trySignChange, tryRemoveCat, tryAddLantern, tryAwningRecolor, tryBalloonCount],
-    [tryBicycleRemove, tryLanternRecolor, tryFoodRemove, tryCatMove, tryAddLantern],
+    [trySignChange, tryRemoveCat, tryCartRecolor, tryAwningRecolor, tryBalloonCount],
+    [tryBicycleRemove, tryLanternRecolor, tryFoodRemove, tryCatMove, tryCartRecolor],
     [trySignChange, tryBicycleRemove, tryHatToggle, tryLanternRecolor, tryCatMove],
   ];
   for (const attempt of compositions[setIndex]) {
@@ -325,7 +353,7 @@ export function injectDifferences(leftObjects, random, subtle) {
   // Fill any gaps from the wider pool, still story-first.
   const fillers = [
     trySignChange, tryFoodRemove, tryHatToggle, tryCatMove, tryLanternRecolor,
-    tryBicycleRemove, tryAwningRecolor, tryBalloonCount, tryCrateMove,
+    tryBicycleRemove, tryCartRecolor, tryAwningRecolor, tryBalloonCount, tryCrateMove,
     tryShirtRecolor, tryLanternResize, tryAddLantern, tryRemoveSmall,
   ];
   for (const attempt of fillers) {

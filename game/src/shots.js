@@ -4,11 +4,11 @@
 // captured frame is genuine game state, never painted on.
 //
 // The four shots tell one cumulative run (the Total Score carries across
-// sets): cover finds two in Set 1 for 300; the hint shot has finished
-// Set 1 for 2200, found two more in Set 2 and paid 150 for a hint, landing
-// on 2350; the tense shot continues that Set 2 to five finds and one
-// mistake for 3450 with the timer drained; the complete shot finishes
-// Set 3 for a 6600-point win with all nine stars.
+// sets): the cover opens mid-run in the dramatic Ferris Lane with two finds
+// banked for 2500; the tense shot continues that set to five finds, one
+// mistake and a drained timer for 3450; the hint shot moves into the
+// festival Lantern Street, two finds in with a paid hint glowing, for 4550;
+// the complete shot finishes Set 3 for a 6600-point win with nine stars.
 
 import { clickScene, nextLevel, startRun, updateGame, useHint } from './game.js';
 
@@ -36,27 +36,18 @@ function completeCurrentSet(game) {
 
 export function stageShot(game, shot) {
   if (shot === 'cover') {
-    // Set 1, two chained finds with a live streak, about 11 seconds in.
+    // Ferris Lane after a 2200-point Set 1: two chained finds with a live
+    // streak, five big story differences still hiding in plain sight.
     startRun(game);
+    completeCurrentSet(game);
+    nextLevel(game);
     advance(game, 9);
     find(game, 0);
     advance(game, 1);
     find(game, 1);
     advance(game, 1);
-  } else if (shot === 'hint') {
-    // Set 2 after a 2200-point Set 1: two finds banked, then a paid hint
-    // glowing over a third spot. Total Score 2350, no mistakes.
-    startRun(game);
-    completeCurrentSet(game);
-    nextLevel(game);
-    advance(game, 15);
-    find(game, 0);
-    advance(game, 0.5);
-    find(game, 1);
-    useHint(game);
-    advance(game, 1.5);
   } else if (shot === 'tense') {
-    // The same Set 2 continued: the hint pays off with three more chained
+    // The same Ferris Lane continued: a paid hint, three more chained
     // finds (5/7, Total Score 3450), then one mistake and a drained timer.
     startRun(game);
     completeCurrentSet(game);
@@ -74,9 +65,23 @@ export function stageShot(game, shot) {
     find(game, 4);
     clickScene(game, 300, 14);
     while (game.level.timeLeft > 24) updateGame(game, 0.25);
+  } else if (shot === 'hint') {
+    // Lantern Street after two cleared sets (4400): two finds banked, then
+    // a paid hint glowing over a third spot. Total Score 4550, no mistakes.
+    startRun(game);
+    completeCurrentSet(game);
+    nextLevel(game);
+    completeCurrentSet(game);
+    nextLevel(game);
+    advance(game, 12);
+    find(game, 0);
+    advance(game, 0.5);
+    find(game, 1);
+    useHint(game);
+    advance(game, 1.5);
   } else if (shot === 'complete') {
-    // Set 3 finished cleanly: 7/7, the win card with nine stars, and a
-    // cumulative Total Score of 6600 — the strongest proof frame.
+    // Lantern Street finished cleanly: 7/7, the win card with nine stars,
+    // and a cumulative Total Score of 6600 — the strongest proof frame.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);

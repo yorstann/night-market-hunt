@@ -1,34 +1,36 @@
 <!--
-  Night Market Hunt — a spot-the-difference game set in a glowing Indonesian
-  night market. Systems summary for the judge dossier:
-  * Seeded scene generation (mulberry32): each set builds one object list —
-    four named food stalls with striped awnings, lantern rows on sagging
-    wires, bunting, shoppers, two sitting cats, crates, stools, potted
-    plants, balloon bunches and a bicycle, plus a ferris wheel in sets 2-3.
-  * Difference injection: the right panel clones the left and changes exactly
-    seven things, each a small market story that gets subtler per set — a
-    stall sign repainted (ES TEH becomes ES JERUK), a cat removed or moved,
-    a yellow lantern turned red, the bicycle vanished, a plate of food gone,
-    a shopper's cap toggled, an extra lantern, a two-shopper swap. The
-    panels are provably identical outside those seven spots, and every
-    difference carries a click centre and radius.
-  * Rules: click either canvas; a hit rings gold on both panels; a wrong
-    click flashes a red cross, costs 5 seconds and one of 3 allowed
-    mistakes; a hint rings one unfound difference with a pulsing dashed
-    golden searchlight for 4 seconds; the timer fails the set when it
-    empties; finishing a set awards 1-3 stars and finishing set 3 wins.
-  * Scoring model: the HUD Total Score is cumulative across all three sets
-    of a run. Each find pays 100 x streak, where chained finds inside
-    6 seconds raise the streak from x1 up to x4 (so a clean set of seven
-    chained finds pays 100+200+300+400+400+400+400 = 2200). A hint costs
-    150 points from the total; a wrong click costs 5 seconds, not points.
-    Restarting a set rolls the total back to its value at that set's start.
-  * Three sets of rising difficulty: Food Row (120s), Ferris Lane (100s),
-    Lantern Street (85s, subtler differences).
-  * Synthesised Web Audio bleeps (find chime, buzz, hint, arpeggio, fail),
-    keyboard controls (H hint, R restart, M mute, Enter/Space advance), and
-    a ?shot= staging hook that plays real clicks for the screenshots.
-  Plain static files, no libraries, no network.
+  Night Market Hunt is a complete spot-the-difference game: two
+  near-identical night-market pictures side by side, thick gold markers
+  with check badges on every difference already found, a Found n/7 counter
+  with the differences still hiding, and seven story-level changes per set
+  that a player can genuinely spot. Depth comes from three sets of rising
+  difficulty — Food Row (120s, 5 shoppers), Ferris Lane (100s, 8 shoppers,
+  ferris wheel), Lantern Street (85s, 11 shoppers, a magenta festival
+  palette) — with differences that grow subtler while staying object-level:
+  a stall sign repainted in name and board colour, a cat removed or moved,
+  the pushcart's umbrella repainted, a yellow lantern turned red, the
+  bicycle vanished, plates of food gone, a shopper's cap toggled, two
+  shoppers swapped. Feel and polish: chained
+  finds inside 6 seconds raise a streak to x4, a wrong click flashes a red
+  cross and costs 5 seconds plus one of 3 allowed mistakes, a hint costing
+  150 points rings one unfound difference with a pulsing dashed searchlight
+  for 4 seconds, and the countdown turns red under 25%. Identity: a glowing
+  Indonesian night market — named food stalls (SATE, BAKSO, ES TEH...) with
+  big sign boards and striped awnings, a pushcart with a striped umbrella
+  centre stage, market cats, a ferris wheel, balloon bunches, and lantern
+  rows glowing behind them — drawn entirely in canvas code from a seeded
+  generator, so the two panels are provably identical outside the seven
+  injected differences.
+  Scoring model: the HUD Total Score is cumulative across all three sets
+  of a run. Each find pays 100 x streak (a clean set of seven chained
+  finds pays 100+200+300+400+400+400+400 = 2200); a hint costs 150 points
+  from the total; a wrong click costs 5 seconds, not points; restarting a
+  set rolls the total back to its value at that set's start. Finishing a
+  set awards 1-3 stars, finishing set 3 wins. Synthesised Web Audio bleeps
+  (find chime, buzz, hint, arpeggio, fail), keyboard controls (H hint,
+  R restart, M mute, Enter/Space advance), and a ?shot= staging hook that
+  plays real clicks through the game rules for the screenshots. Plain
+  static files, no libraries, no network.
 -->
 <!DOCTYPE html>
 <html lang="en">

@@ -35,18 +35,28 @@ function glow(ctx, x, y, radius, colour, alpha) {
   ctx.restore();
 }
 
+// Each set gets its own dusk: Set 1 warm orange, Set 2 deep violet, Set 3 a
+// magenta festival night — the difficulty climb is visible at a glance.
+const SKY_PALETTES = [
+  ['#171233', '#3b1d5e', '#7e2a4f', '#b45a2d'],
+  ['#0d1030', '#2a1a6e', '#6d1d6e', '#c2410c'],
+  ['#160424', '#4c0a5e', '#a1125a', '#ea580c'],
+];
+
 function drawSky(ctx, setIndex, seed) {
+  const palette = SKY_PALETTES[setIndex];
   const sky = ctx.createLinearGradient(0, 0, 0, 300);
-  sky.addColorStop(0, '#171233');
-  sky.addColorStop(0.55, '#3b1d5e');
-  sky.addColorStop(0.85, '#7e2a4f');
-  sky.addColorStop(1, '#b45a2d');
+  sky.addColorStop(0, palette[0]);
+  sky.addColorStop(0.55, palette[1]);
+  sky.addColorStop(0.85, palette[2]);
+  sky.addColorStop(1, palette[3]);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 600, 300);
 
   const stars = createRandom(4242 + setIndex * 131 + (seed % 97));
   ctx.fillStyle = '#fef9c3';
-  for (let i = 0; i < 70; i += 1) {
+  const starCount = setIndex === 2 ? 115 : 70;
+  for (let i = 0; i < starCount; i += 1) {
     ctx.globalAlpha = 0.25 + stars.next() * 0.6;
     ctx.beginPath();
     ctx.arc(stars.range(4, 596), stars.range(4, 190), stars.range(0.6, 1.6), 0, Math.PI * 2);
@@ -66,12 +76,13 @@ function drawSky(ctx, setIndex, seed) {
   ctx.fill();
 }
 
-function drawFerrisWheel(ctx) {
+function drawFerrisWheel(ctx, setIndex) {
   const cx = 300;
   const cy = 156;
-  const radius = 92;
+  const radius = 104;
   ctx.save();
-  ctx.strokeStyle = 'rgba(253,224,171,0.85)';
+  if (setIndex === 2) glow(ctx, cx, cy, radius * 1.25, '#f472b6', 0.22);
+  ctx.strokeStyle = setIndex === 2 ? '#fde68a' : 'rgba(253,224,171,0.85)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -111,16 +122,17 @@ function drawFerrisWheel(ctx) {
 }
 
 function drawGround(ctx, setIndex, seed) {
+  const festival = setIndex === 2;
   const ground = ctx.createLinearGradient(0, 285, 0, 450);
-  ground.addColorStop(0, '#4a2c46');
-  ground.addColorStop(0.25, '#3b2340');
-  ground.addColorStop(1, '#221324');
+  ground.addColorStop(0, festival ? '#5b2144' : '#4a2c46');
+  ground.addColorStop(0.25, festival ? '#40162f' : '#3b2340');
+  ground.addColorStop(1, festival ? '#1d0a18' : '#221324');
   ctx.fillStyle = ground;
   ctx.fillRect(0, 285, 600, 165);
   ctx.fillStyle = 'rgba(253,224,171,0.16)';
   ctx.fillRect(0, 285, 600, 3);
 
-  [80, 224, 368, 512].forEach((x) => glow(ctx, x, 345, 95, '#f59e0b', 0.13));
+  [80, 224, 368, 512].forEach((x) => glow(ctx, x, 345, 95, festival ? '#fb7185' : '#f59e0b', festival ? 0.16 : 0.13));
   glow(ctx, 18, 330, 70, '#fde68a', 0.16);
   glow(ctx, 582, 330, 70, '#fde68a', 0.16);
 
@@ -149,25 +161,28 @@ function drawWiresAndBunting(ctx, setIndex) {
     }
     ctx.stroke();
   }
-  // Bunting flags strung above the stalls.
-  const flagColours = ['#fb7185', '#facc15', '#38bdf8', '#4ade80', '#c084fc', '#fb923c'];
-  ctx.beginPath();
-  for (let x = 0; x <= 600; x += 20) {
-    const y = 156 + Math.sin((x / 600) * Math.PI) * 10;
-    if (x === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-  for (let i = 0; i < 24; i += 1) {
-    const x = 14 + i * 25;
-    const y = 156 + Math.sin((x / 600) * Math.PI) * 10;
-    ctx.fillStyle = flagColours[i % flagColours.length];
+  // Bunting flags strung above the stalls; Set 3 hangs a second festival row.
+  const flagColours = ['#ff4d6d', '#ffd60a', '#38bdf8', '#30d158', '#bf5af2', '#ff9500'];
+  const buntingRows = setIndex === 2 ? [122, 156] : [156];
+  for (const baseY of buntingRows) {
     ctx.beginPath();
-    ctx.moveTo(x - 7, y);
-    ctx.lineTo(x + 7, y);
-    ctx.lineTo(x, y + 13);
-    ctx.closePath();
-    ctx.fill();
+    for (let x = 0; x <= 600; x += 20) {
+      const y = baseY + Math.sin((x / 600) * Math.PI) * 10;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    for (let i = 0; i < 24; i += 1) {
+      const x = 14 + i * 25;
+      const y = baseY + Math.sin((x / 600) * Math.PI) * 10;
+      ctx.fillStyle = flagColours[i % flagColours.length];
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y);
+      ctx.lineTo(x + 7, y);
+      ctx.lineTo(x, y + 13);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -239,16 +254,16 @@ function drawStall(ctx, stall) {
     ctx.arc(sx + 8, 206, 8, 0, Math.PI);
     ctx.fill();
   }
-  // Sign board with the stall name.
-  ctx.fillStyle = '#14213d';
-  roundedRect(ctx, x - 48, 212, 96, 24, 4);
+  // Sign board with the stall name — large enough to read at a glance.
+  ctx.fillStyle = stall.signBg || '#14213d';
+  roundedRect(ctx, x - 62, 208, 124, 32, 5);
   ctx.fill();
-  ctx.strokeStyle = '#facc15';
-  ctx.lineWidth = 1.6;
-  roundedRect(ctx, x - 48, 212, 96, 24, 4);
+  ctx.strokeStyle = '#ffd60a';
+  ctx.lineWidth = 2.2;
+  roundedRect(ctx, x - 62, 208, 124, 32, 5);
   ctx.stroke();
-  ctx.fillStyle = '#fef9c3';
-  ctx.font = 'bold 12px Arial, sans-serif';
+  ctx.fillStyle = '#fff7cc';
+  ctx.font = 'bold 16px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(stall.sign, x, 225);
@@ -287,7 +302,9 @@ function drawStall(ctx, stall) {
 
 function drawLantern(ctx, lantern) {
   ctx.save();
-  glow(ctx, lantern.x, lantern.y, lantern.r * 3, lantern.color, 0.4);
+  // Lanterns stay a glowing backdrop; the stalls, cart and cats carry the
+  // picture, so their halo is kept soft.
+  glow(ctx, lantern.x, lantern.y, lantern.r * 2.4, lantern.color, 0.34);
   ctx.strokeStyle = 'rgba(254,243,199,0.7)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
@@ -393,11 +410,11 @@ function drawBalloons(ctx, bunch) {
     ctx.stroke();
     ctx.fillStyle = bunch.colors[i % bunch.colors.length];
     ctx.beginPath();
-    ctx.ellipse(bx, by, 11, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(bx, by, 15, 18, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.beginPath();
-    ctx.ellipse(bx - 4, by - 5, 3, 5, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(bx - 5, by - 7, 3.8, 6.2, -0.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -493,11 +510,11 @@ function drawPerson(ctx, person) {
   ctx.arc(x, y - 68 * s, 9.5 * s, 0, Math.PI * 2);
   ctx.fill();
   if (person.hat) {
-    ctx.fillStyle = '#dc2626';
+    ctx.fillStyle = person.hatColor || '#dc2626';
     ctx.beginPath();
-    ctx.arc(x, y - 70 * s, 9.5 * s, Math.PI, 0);
+    ctx.arc(x, y - 70 * s, 10 * s, Math.PI, 0);
     ctx.fill();
-    ctx.fillRect(x - 2 * s, y - 71 * s, 15 * s, 3 * s);
+    ctx.fillRect(x - 3 * s, y - 71 * s, 18 * s, 3.4 * s);
   } else {
     ctx.fillStyle = person.hair;
     ctx.beginPath();
@@ -516,6 +533,10 @@ function drawCat(ctx, cat) {
   const x = cat.x;
   const y = cat.y;
   ctx.save();
+  // Market cats are hero props: drawn a touch larger than life.
+  ctx.translate(x, y);
+  ctx.scale(1.22, 1.22);
+  ctx.translate(-x, -y);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
   ctx.ellipse(x, y + 2, 18, 4, 0, 0, Math.PI * 2);
@@ -611,6 +632,77 @@ function drawCat(ctx, cat) {
   ctx.restore();
 }
 
+// The pushcart: striped umbrella over a jar-lined box on spoked wheels.
+function drawCart(ctx, cart) {
+  const x = cart.x;
+  const groundY = cart.y;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(x, groundY + 3, 54, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Umbrella dome in alternating wedges.
+  const domeY = groundY - 62;
+  for (let i = 0; i < 6; i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? cart.umbrella : cart.umbrellaAlt;
+    ctx.beginPath();
+    ctx.moveTo(x, domeY);
+    ctx.arc(x, domeY, 48, Math.PI + (i * Math.PI) / 6, Math.PI + ((i + 1) * Math.PI) / 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(60,30,10,0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(x, domeY, 48, Math.PI, 0);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd60a';
+  ctx.beginPath();
+  ctx.arc(x, domeY - 48, 3.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pole and box with snack jars.
+  ctx.fillStyle = '#5b3a1e';
+  ctx.fillRect(x - 2, domeY, 4, 32);
+  ctx.fillStyle = '#92400e';
+  roundedRect(ctx, x - 38, groundY - 32, 76, 24, 4);
+  ctx.fill();
+  ctx.fillStyle = '#b45309';
+  roundedRect(ctx, x - 42, groundY - 36, 84, 7, 3);
+  ctx.fill();
+  const jarColours = ['#ffd60a', '#ff4d6d', '#7ee82e'];
+  jarColours.forEach((colour, i) => {
+    ctx.fillStyle = colour;
+    roundedRect(ctx, x - 30 + i * 22, groundY - 46, 13, 11, 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(x - 30 + i * 22, groundY - 46, 13, 3);
+  });
+
+  // Handle and spoked wheels.
+  ctx.strokeStyle = '#fde68a';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(x + 38, groundY - 24);
+  ctx.lineTo(x + 56, groundY - 34);
+  ctx.stroke();
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(x - 24, groundY - 6, 13, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 37, groundY - 6);
+  ctx.lineTo(x - 11, groundY - 6);
+  ctx.moveTo(x - 24, groundY - 19);
+  ctx.lineTo(x - 24, groundY + 7);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + 26, groundY - 2, 7.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 const DRAWERS = {
   stall: drawStall,
   lantern: drawLantern,
@@ -619,6 +711,7 @@ const DRAWERS = {
   plant: drawPlant,
   balloons: drawBalloons,
   bicycle: drawBicycle,
+  cart: drawCart,
   person: drawPerson,
   cat: drawCat,
 };
@@ -628,7 +721,7 @@ export function drawPanel(ctx, objects, level, meta) {
   const seed = meta ? meta.seed : 0;
   ctx.clearRect(0, 0, 600, 450);
   drawSky(ctx, setIndex, seed);
-  if (SETS[setIndex].wheel) drawFerrisWheel(ctx);
+  if (SETS[setIndex].wheel) drawFerrisWheel(ctx, setIndex);
   drawGround(ctx, setIndex, seed);
   drawWiresAndBunting(ctx, setIndex);
   drawLampPost(ctx, 16);
@@ -647,13 +740,13 @@ export function drawPanel(ctx, objects, level, meta) {
     const pulse = Math.sin((performance.now() / 1000) * 4.2);
     const radius = level.hintRadius + pulse * 4;
     ctx.save();
-    glow(ctx, level.hint.x, level.hint.y, radius * 1.5, '#facc15', 0.28 + pulse * 0.07);
-    ctx.fillStyle = 'rgba(250,204,21,0.15)';
+    glow(ctx, level.hint.x, level.hint.y, radius * 1.6, '#facc15', 0.4 + pulse * 0.1);
+    ctx.fillStyle = 'rgba(250,204,21,0.2)';
     ctx.beginPath();
     ctx.arc(level.hint.x, level.hint.y, radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 3.6;
+    ctx.lineWidth = 4.4;
     ctx.setLineDash([10, 6]);
     ctx.beginPath();
     ctx.arc(level.hint.x, level.hint.y, radius, 0, Math.PI * 2);
@@ -673,14 +766,14 @@ export function drawPanel(ctx, objects, level, meta) {
     if (!diff.found) continue;
     const ringR = diff.r + 5;
     ctx.save();
-    glow(ctx, diff.x, diff.y, ringR * 1.7, '#f59e0b', 0.3);
-    ctx.strokeStyle = 'rgba(250,204,21,0.38)';
-    ctx.lineWidth = 10;
+    glow(ctx, diff.x, diff.y, ringR * 1.8, '#f59e0b', 0.38);
+    ctx.strokeStyle = 'rgba(250,204,21,0.42)';
+    ctx.lineWidth = 11;
     ctx.beginPath();
     ctx.arc(diff.x, diff.y, ringR, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 4.6;
+    ctx.strokeStyle = '#ffd60a';
+    ctx.lineWidth = 5.4;
     ctx.beginPath();
     ctx.arc(diff.x, diff.y, ringR, 0, Math.PI * 2);
     ctx.stroke();
@@ -692,21 +785,21 @@ export function drawPanel(ctx, objects, level, meta) {
     // Check badge at the ring's upper right.
     const bx = diff.x + ringR * 0.72;
     const by = diff.y - ringR * 0.72;
-    ctx.fillStyle = '#facc15';
+    ctx.fillStyle = '#ffd60a';
     ctx.beginPath();
-    ctx.arc(bx, by, 8, 0, Math.PI * 2);
+    ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(bx, by, 8, 0, Math.PI * 2);
+    ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#713f12';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(bx - 3.6, by + 0.4);
-    ctx.lineTo(bx - 1, by + 3);
-    ctx.lineTo(bx + 4, by - 3.2);
+    ctx.moveTo(bx - 4.2, by + 0.4);
+    ctx.lineTo(bx - 1.2, by + 3.6);
+    ctx.lineTo(bx + 4.8, by - 3.8);
     ctx.stroke();
     ctx.restore();
   }
