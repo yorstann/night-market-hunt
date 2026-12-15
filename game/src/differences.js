@@ -2,10 +2,10 @@
 //
 // The right panel starts as an exact copy of the left. Exactly seven
 // differences are injected, each a small story a player can point at: a
-// stall sign repainted, a cat gone, a balloon missing from its bunch, two
-// shoppers swapping places. Every difference records where it is and how
-// big its click target is, so hit-testing and the logic tests share one
-// source of truth.
+// stall awning repainted, a cat gone, a balloon missing from its bunch,
+// two shoppers swapping places. Every difference records where it is and
+// how big its click target is, so hit-testing and the logic tests share
+// one source of truth.
 
 export const DIFF_COUNT = 7;
 
@@ -37,7 +37,6 @@ function clone(objects) {
  */
 export function injectDifferences(leftObjects, random, subtle = 0) {
   const rightObjects = clone(leftObjects);
-  const byId = new Map(rightObjects.map((item) => [item.id, item]));
   const differences = [];
   const used = new Set();
 
@@ -99,7 +98,7 @@ export function injectDifferences(leftObjects, random, subtle = 0) {
     record('count', balloon);
   }
 
-  // 6. Two shoppers swap places.
+  // 6. Two shoppers swap places (two differences).
   const people = eligible(['person']);
   if (people.length >= 2) {
     const [a, b] = random.shuffle(people).slice(0, 2);

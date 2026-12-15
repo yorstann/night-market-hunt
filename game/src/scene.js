@@ -1,11 +1,11 @@
 // Scene generation for Night Market Hunt: three night-market sets, each a
 // list of drawable objects laid out from a seed.
 //
-// A scene is plain data — stalls, lanterns, people, balloons, crates, flags,
-// cats and string lights with positions, scales and colours — so the
-// difference injector can copy the list and change exactly seven things,
-// and the renderer can paint either panel from its list. The market gets
-// denser and its differences subtler from set to set.
+// A scene is plain data — stalls, lanterns, shoppers, balloons, crates,
+// flags, cats and a ferris wheel with positions, scales and colours — so
+// the difference injector can copy the list and change exactly seven
+// things, and the renderer can paint either panel from its list. The
+// market gets denser and its differences subtler from set to set.
 
 export const SCENE_W = 600;
 export const SCENE_H = 450;
@@ -107,7 +107,7 @@ export function generateScene(setIndex, random) {
     }));
   }
 
-  // Balloon bunches tied to crate corners.
+  // Balloon bunches tied near the stalls.
   for (let bunch = 0; bunch < set.balloons; bunch += 1) {
     const baseX = 120 + bunch * 190 + random.range(-20, 20);
     const count = random.int(3, 4);
@@ -119,7 +119,7 @@ export function generateScene(setIndex, random) {
     }
   }
 
-  // The crowd: shoppers with coloured shirts, some carrying bags.
+  // The crowd: shoppers with coloured shirts, some carrying bags or hats.
   for (let i = 0; i < set.people; i += 1) {
     objects.push(object('person', 40 + (i * (SCENE_W - 80)) / Math.max(1, set.people - 1) + random.range(-12, 12), 330 + random.range(-16, 26), {
       color: random.pick(SHIRT_COLORS),

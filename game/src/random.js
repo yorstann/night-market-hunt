@@ -1,9 +1,9 @@
 // Seeded randomness for Night Market Hunt.
 //
-// Every scene is generated from a seed so a run is reproducible: the same
-// seed always lays out the same stalls, lanterns and people, and injects the
-// same seven differences. Screenshot staging and the logic tests rely on
-// that determinism.
+// Every market scene is generated from a seed, so a run is reproducible:
+// the same seed always lays out the same stalls, lanterns and shoppers, and
+// injects the same seven differences. Screenshot staging and the logic
+// tests both rely on that determinism.
 
 /** Create a mulberry32 generator from an integer seed. */
 export function createRandom(seed) {

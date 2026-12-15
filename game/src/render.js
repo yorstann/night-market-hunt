@@ -440,7 +440,7 @@ export function drawPanel(ctx, objects, view) {
     ctx.setLineDash([]);
   }
 
-  // Found markers: a golden ring and a tick, on both panels.
+  // Found markers: a golden ring on both panels.
   for (const diff of view.found) {
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 3.4;

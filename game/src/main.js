@@ -12,7 +12,7 @@ import { SETS } from './scene.js';
 import { DIFF_COUNT } from './differences.js';
 import {
   createGame, startRun, nextLevel, retryLevel, clickScene, useHint, updateGame, totalStars,
-  SCREEN_MENU, SCREEN_HOWTO, SCREEN_PLAY, SCREEN_COMPLETE, SCREEN_FAILED, SCREEN_WIN,
+  SCREEN_MENU, SCREEN_HOWTO, SCREEN_COMPLETE, SCREEN_FAILED, SCREEN_WIN,
   HINT_COST, MAX_MISTAKES,
 } from './game.js';
 import { stageShot } from './shots.js';
@@ -110,9 +110,9 @@ function updateHud() {
   }
   el.messageLine.textContent = game.message;
   el.messageLine.style.color = game.messageKind === 'bad' ? '#fca5a5' : game.messageKind === 'good' ? '#a7f3d0' : '#fef9c3';
-  el.hintButton.disabled = !(game.screen === SCREEN_PLAY && game.score >= HINT_COST);
+  el.hintButton.disabled = !(game.screen === 'play' && game.score >= HINT_COST);
   el.hintButton.textContent = `Hint · ${HINT_COST} pts`;
-  el.restartButton.disabled = game.screen !== SCREEN_PLAY;
+  el.restartButton.disabled = game.screen !== 'play';
   renderCards();
 }
 
@@ -210,7 +210,7 @@ document.getElementById('again-button').addEventListener('click', begin);
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (key === 'h') doHint();
-  else if (key === 'r' && game.screen === SCREEN_PLAY) {
+  else if (key === 'r' && game.screen === 'play') {
     retryLevel(game);
     updateHud();
   } else if (key === 'm') {
