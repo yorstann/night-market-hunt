@@ -1,8 +1,8 @@
 # Night Market Hunt
 
-![Rank](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/rank?repo=yorstann/night-market-hunt)
-![Score](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/score?repo=yorstann/night-market-hunt)
-![Reward](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/reward?repo=yorstann/night-market-hunt)
+[![Make.fun](https://make.fun/badge/best-spot-the-difference-game-20261215-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+[![Rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/yorstann/night-market-hunt/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+[![Reward](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/yorstann/night-market-hunt/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
 
 A spot-the-difference game set in a glowing Indonesian night market. Two
 canvas pictures of food stalls with big sign boards, a giant bakso
