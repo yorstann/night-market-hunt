@@ -14,11 +14,25 @@ Food Row, Ferris Lane and Lantern Street to win, earning up to three stars
 per set.
 
 Every scene is generated from a seed, and the right picture is built by
-cloning the left and changing exactly seven things — a cat vanishes, a
-lantern appears, an awning changes colour, a balloon drifts away, two
-shoppers swap places, a crate slides — so the panels are identical
+cloning the left and changing exactly seven things — each one a small
+market story that gets subtler per set: a stall sign is repainted (ES TEH
+becomes ES JERUK), a cat vanishes or moves house, a yellow lantern turns
+red, the bicycle disappears, a plate of food goes missing, a shopper's
+cap comes off, two shoppers swap places. The panels are identical
 everywhere else. Everything is drawn in canvas code with synthesised Web
 Audio bleeps: no libraries, no network, no image files.
+
+## Scoring
+
+The HUD **Total Score** is cumulative across all three sets of a run.
+Each find pays **100 × streak**, where chained finds inside 6 seconds
+raise the streak from ×1 up to ×4 — a clean set of seven chained finds
+pays 100+200+300+400+400+400+400 = 2200. A hint costs **150 points**
+from the total; a wrong click costs **5 seconds** (and one of three
+allowed mistakes), not points. Restarting a set rolls the total back to
+its value at that set's start. Finishing a set awards 1–3 stars (3★:
+no mistakes and at least 40% of the time left; 2★: at most one mistake
+and 20% left; otherwise 1★).
 
 ## Run it
 

@@ -261,8 +261,9 @@ function drawStall(ctx, stall) {
     ctx.arc(bx, 248, 2.6, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Food mounds on the counter.
+  // Food mounds on the counter; a null slot is a plate that vanished.
   stall.food.forEach((colour, i) => {
+    if (!colour) return;
     const fx = x - 34 + i * 34;
     ctx.fillStyle = '#e7e5e4';
     ctx.beginPath();
@@ -640,35 +641,72 @@ export function drawPanel(ctx, objects, level, meta) {
 
   if (!level) return;
 
-  // Hint searchlight: a dashed golden ring around one unfound difference.
+  // Hint searchlight: a pulsing dashed golden ring with a soft glow around
+  // one unfound difference — visibly different from a solid found marker.
   if (level.hint && level.hintTimeLeft > 0) {
+    const pulse = Math.sin((performance.now() / 1000) * 4.2);
+    const radius = level.hintRadius + pulse * 4;
     ctx.save();
-    ctx.fillStyle = 'rgba(250,204,21,0.13)';
+    glow(ctx, level.hint.x, level.hint.y, radius * 1.5, '#facc15', 0.28 + pulse * 0.07);
+    ctx.fillStyle = 'rgba(250,204,21,0.15)';
     ctx.beginPath();
-    ctx.arc(level.hint.x, level.hint.y, level.hintRadius, 0, Math.PI * 2);
+    ctx.arc(level.hint.x, level.hint.y, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([9, 6]);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3.6;
+    ctx.setLineDash([10, 6]);
     ctx.beginPath();
-    ctx.arc(level.hint.x, level.hint.y, level.hintRadius, 0, Math.PI * 2);
+    ctx.arc(level.hint.x, level.hint.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(253,224,71,0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(level.hint.x, level.hint.y, radius + 7 + pulse * 2, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
-  // Gold rings on found differences, on both panels.
+  // Found markers: a thick gold ring with a warm glow and a small check
+  // badge, identical on both panels and readable at thumbnail size.
   for (const diff of level.differences) {
     if (!diff.found) continue;
+    const ringR = diff.r + 5;
     ctx.save();
-    ctx.strokeStyle = 'rgba(250,204,21,0.3)';
-    ctx.lineWidth = 8;
+    glow(ctx, diff.x, diff.y, ringR * 1.7, '#f59e0b', 0.3);
+    ctx.strokeStyle = 'rgba(250,204,21,0.38)';
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.arc(diff.x, diff.y, diff.r + 5, 0, Math.PI * 2);
+    ctx.arc(diff.x, diff.y, ringR, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 3.4;
+    ctx.lineWidth = 4.6;
     ctx.beginPath();
-    ctx.arc(diff.x, diff.y, diff.r + 5, 0, Math.PI * 2);
+    ctx.arc(diff.x, diff.y, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(diff.x, diff.y, ringR - 3.4, 0, Math.PI * 2);
+    ctx.stroke();
+    // Check badge at the ring's upper right.
+    const bx = diff.x + ringR * 0.72;
+    const by = diff.y - ringR * 0.72;
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(bx, by, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(bx, by, 8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#713f12';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(bx - 3.6, by + 0.4);
+    ctx.lineTo(bx - 1, by + 3);
+    ctx.lineTo(bx + 4, by - 3.2);
     ctx.stroke();
     ctx.restore();
   }

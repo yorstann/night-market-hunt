@@ -62,7 +62,7 @@ function syncHud() {
   const level = game.level;
   setLabel.textContent = `Set ${game.setIndex + 1} · ${level.name}`;
   foundCounter.textContent = `Found ${level.foundCount}/7 · ${7 - level.foundCount} left`;
-  scoreCounter.textContent = `Score ${game.score}`;
+  scoreCounter.textContent = `Total Score ${game.score}`;
   streakCounter.textContent = `Streak ×${level.streak}`;
   streakCounter.style.visibility = level.streak > 0 ? 'visible' : 'hidden';
   mistakeCounter.textContent = `Mistakes ${level.mistakes}/3`;
@@ -97,7 +97,7 @@ function syncHud() {
   if (game.screen === SCREEN_WIN) {
     el('win-stars').textContent = starString(game.totalStars, 9);
     el('win-summary').textContent =
-      `Every difference in all three sets found! Final score ${game.score} `
+      `Every difference in all three sets found! Final total score ${game.score} `
       + `with ${game.totalStars} of 9 stars.`;
   }
 }

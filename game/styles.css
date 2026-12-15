@@ -276,3 +276,64 @@ figcaption {
   gap: 14px;
   margin-top: 14px;
 }
+
+/* Set-complete and win cards: a compact banner below the panels instead of
+   a centred modal, so every gold marker stays visible and countable on
+   both pictures while the stars are shown. No dark overlay covers the
+   board. */
+#complete-card,
+#win-card {
+  top: 100%;
+  bottom: auto;
+  height: 124px;
+  background: transparent;
+  align-items: flex-start;
+  padding-top: 8px;
+}
+
+#complete-card .card,
+#win-card .card {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  width: 780px;
+  max-width: 94%;
+  text-align: left;
+  padding: 14px 24px;
+  background: #1c0d2c;
+}
+
+#complete-card .card h2,
+#win-card .card h2 {
+  font-size: 23px;
+  line-height: 1.15;
+  margin: 0;
+  flex: 0 1 215px;
+}
+
+#complete-card .stars,
+#win-card .stars {
+  font-size: 30px;
+  letter-spacing: 5px;
+  margin: 0;
+  white-space: nowrap;
+}
+
+#complete-card .card p,
+#win-card .card p {
+  font-size: 14.5px;
+  margin: 0;
+}
+
+#complete-card .card-buttons,
+#win-card .card-buttons {
+  margin: 0 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#complete-card .card-buttons button,
+#win-card .card-buttons button {
+  white-space: nowrap;
+  padding: 8px 18px;
+}
