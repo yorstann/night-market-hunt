@@ -1,110 +1,73 @@
-// Screenshot staging for Night Market Hunt.
-//
-// Each shot plays the real game: clicks go through clickScene at the true
-// coordinates of differences the generator injected, and the clock is
-// advanced through updateGame in fixed steps, so the counters, rings,
-// timer and score in every screenshot are the game's own state — the same
-// numbers a player would have earned reaching that moment.
+// Screenshot staging for Night Market Hunt. Each named shot plays the real
+// game: it clicks true difference coordinates through clickScene and moves
+// the clock through updateGame in fixed steps, so every HUD number in the
+// captured frame is genuine game state, never painted on.
 
-import { startRun, nextLevel, clickScene, useHint, updateGame, SCREEN_COMPLETE } from './game.js';
-
-const STEP = 1 / 30;
+import { clickScene, nextLevel, startRun, updateGame, useHint } from './game.js';
 
 function advance(game, seconds) {
   let remaining = seconds;
-  while (remaining > 0) {
-    const dt = Math.min(STEP, remaining);
-    updateGame(game, dt);
-    remaining -= dt;
+  while (remaining > 0.0001) {
+    const step = Math.min(0.25, remaining);
+    updateGame(game, step);
+    remaining -= step;
   }
 }
 
-/** Click the centre of the nth unfound difference (0-based among remaining). */
-function findNext(game, skip = 0) {
-  const remaining = game.level.differences.filter((diff) => !diff.found);
-  const target = remaining[Math.min(skip, remaining.length - 1)];
-  if (target) clickScene(game, target.x, target.y);
-  return target;
+function find(game, index) {
+  const diff = game.level.differences[index];
+  clickScene(game, diff.x, diff.y);
 }
 
-/** Click a spot guaranteed to hold no difference: the open sky corner. */
-function clickWrong(game) {
-  const candidates = [
-    { x: 300, y: 18 }, { x: 590, y: 430 }, { x: 12, y: 430 }, { x: 300, y: 440 },
-  ];
-  for (const spot of candidates) {
-    const clear = game.level.differences.every((diff) => {
-      const dx = spot.x - diff.x;
-      const dy = spot.y - diff.y;
-      return dx * dx + dy * dy > (diff.radius + 30) * (diff.radius + 30);
-    });
-    if (clear) {
-      clickScene(game, spot.x, spot.y);
-      return;
+function completeCurrentSet(game) {
+  game.level.differences.slice().forEach((diff) => {
+    clickScene(game, diff.x, diff.y);
+    advance(game, 0.4);
+  });
+}
+
+export function stageShot(game, shot) {
+  if (shot === 'cover') {
+    // Set 1, two chained finds with a live streak, about 11 seconds in.
+    startRun(game);
+    advance(game, 9);
+    find(game, 0);
+    advance(game, 1);
+    find(game, 1);
+    advance(game, 1);
+  } else if (shot === 'tense') {
+    // Set 2, four finds, one mistake, timer drained to about 24 seconds.
+    startRun(game);
+    completeCurrentSet(game);
+    nextLevel(game);
+    find(game, 0);
+    advance(game, 0.5);
+    find(game, 1);
+    advance(game, 0.5);
+    find(game, 2);
+    advance(game, 0.5);
+    find(game, 3);
+    clickScene(game, 300, 14);
+    while (game.level.timeLeft > 24) updateGame(game, 0.25);
+  } else if (shot === 'hint') {
+    // Set 2, two finds banked, then a paid hint glowing over a third spot.
+    startRun(game);
+    completeCurrentSet(game);
+    nextLevel(game);
+    advance(game, 15);
+    find(game, 0);
+    advance(game, 0.5);
+    find(game, 1);
+    useHint(game);
+    advance(game, 1.5);
+  } else if (shot === 'complete') {
+    // Set 1 finished cleanly in 24 seconds: seven finds, three stars.
+    startRun(game);
+    advance(game, 6);
+    for (let i = 0; i < 7; i += 1) {
+      find(game, i);
+      if (i < 6) advance(game, 3);
     }
   }
-}
-
-/** Finish the current set by finding every remaining difference. */
-function finishSet(game) {
-  let guard = 0;
-  while (game.screen !== SCREEN_COMPLETE && guard < 12) {
-    findNext(game);
-    advance(game, 1.2);
-    guard += 1;
-  }
-}
-
-export function stageShot(name, game) {
-  startRun(game);
-  if (name === 'cover') {
-    // Set 1 mid-hunt: two finds banked with a streak, five still hiding.
-    advance(game, 6);
-    findNext(game, 1);
-    advance(game, 3);
-    findNext(game, 0);
-    advance(game, 2.5);
-  } else if (name === 'tense') {
-    // Set 2, late: four found, one mistake on the board, timer in the red.
-    finishSet(game);
-    nextLevel(game);
-    advance(game, 9);
-    findNext(game, 2);
-    advance(game, 4);
-    findNext(game, 0);
-    advance(game, 4);
-    findNext(game, 1);
-    advance(game, 3);
-    findNext(game, 0);
-    clickWrong(game);
-    advance(game, 52);
-  } else if (name === 'hint') {
-    // Set 2 with the hint searchlight lit over a remaining difference.
-    finishSet(game);
-    nextLevel(game);
-    advance(game, 8);
-    findNext(game, 0);
-    advance(game, 3.5);
-    findNext(game, 2);
-    advance(game, 5);
-    useHint(game);
-    advance(game, 1.2);
-  } else if (name === 'complete') {
-    // Set 1 finished cleanly: all seven ringed, stars on the card.
-    advance(game, 5);
-    findNext(game, 1);
-    advance(game, 3);
-    findNext(game, 0);
-    advance(game, 3);
-    findNext(game, 2);
-    advance(game, 4);
-    findNext(game, 0);
-    advance(game, 3);
-    findNext(game, 1);
-    advance(game, 4);
-    findNext(game, 0);
-    advance(game, 3);
-    findNext(game, 0);
-    advance(game, 1.5);
-  }
+  return game;
 }

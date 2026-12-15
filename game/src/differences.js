@@ -1,136 +1,219 @@
-// Difference injection for Night Market Hunt.
-//
-// The right panel starts as an exact copy of the left. Exactly seven
-// differences are injected, each a small story a player can point at: a
-// stall awning repainted, a cat gone, a balloon missing from its bunch,
-// two shoppers swapping places. Every difference records where it is and
-// how big its click target is, so hit-testing and the logic tests share
-// one source of truth.
+// Difference injection: clones the left object list into the right panel and
+// changes exactly seven things — a swap of two shoppers counts as two. Every
+// difference records the object it touched plus a click centre and radius, so
+// the game can ring it on both panels and the tests can prove the panels are
+// identical outside these seven spots.
+
+import { BALLOON_OFFSETS, lanternRowY, personCentre } from './scene.js';
 
 export const DIFF_COUNT = 7;
 
-const RECOLORS = {
-  '#ef4444': '#3b82f6', '#f59e0b': '#ec4899', '#10b981': '#f59e0b', '#3b82f6': '#ef4444',
-  '#ec4899': '#10b981', '#8b5cf6': '#f97316', '#14b8a6': '#ef4444', '#f97316': '#3b82f6',
-  '#facc15': '#38bdf8', '#38bdf8': '#facc15', '#fb7185': '#4ade80', '#4ade80': '#fb7185',
-  '#c084fc': '#fb923c', '#f8fafc': '#facc15', '#fb923c': '#c084fc', '#2dd4bf': '#fb7185',
-  '#fbbf24': '#f87171', '#f87171': '#fbbf24', '#fde68a': '#fdba74', '#fdba74': '#fde68a',
-  '#fca5a5': '#fbbf24', '#dc2626': '#2563eb', '#2563eb': '#059669', '#059669': '#d97706',
-  '#d97706': '#dc2626', '#b45309': '#a16207', '#92400e': '#b45309', '#a16207': '#92400e',
-  '#e5e7eb': '#9ca3af',
+const STRONG_CONTRAST = {
+  '#ef4444': '#14b8a6',
+  '#14b8a6': '#f97316',
+  '#f59e0b': '#8b5cf6',
+  '#ec4899': '#22c55e',
+  '#3b82f6': '#f97316',
+  '#22c55e': '#ec4899',
 };
 
-const HIT_RADII = {
-  stall: 52, lantern: 22, flag: 20, crate: 30, stool: 24, balloon: 22,
-  person: 30, cat: 26, bicycle: 36, plant: 26, wheel: 60,
+const SUBTLE_CONTRAST = {
+  '#ef4444': '#f97316',
+  '#14b8a6': '#22c55e',
+  '#f59e0b': '#facc15',
+  '#ec4899': '#a855f7',
+  '#3b82f6': '#38bdf8',
+  '#22c55e': '#84cc16',
 };
 
-function clone(objects) {
-  return objects.map((item) => ({ ...item }));
+const SHIRT_CONTRAST = {
+  '#22c55e': '#ec4899',
+  '#3b82f6': '#f97316',
+  '#f97316': '#3b82f6',
+  '#ec4899': '#22c55e',
+  '#a855f7': '#facc15',
+  '#14b8a6': '#ef4444',
+  '#facc15': '#a855f7',
+  '#ef4444': '#14b8a6',
+  '#f8fafc': '#f97316',
+  '#38bdf8': '#f97316',
+  '#84cc16': '#ec4899',
+};
+
+function cloneObjects(objects) {
+  return JSON.parse(JSON.stringify(objects));
 }
 
-/**
- * Inject exactly DIFF_COUNT differences into a copy of `leftObjects`.
- * `subtle` (0-2) shrinks moves and recolour contrast on later sets.
- * Returns { rightObjects, differences } where each difference is
- * { id, type, objectId, x, y, radius, found } in scene coordinates.
- */
-export function injectDifferences(leftObjects, random, subtle = 0) {
-  const rightObjects = clone(leftObjects);
+function distance(ax, ay, bx, by) {
+  return Math.hypot(ax - bx, ay - by);
+}
+
+export function injectDifferences(leftObjects, random, subtle) {
+  const rightObjects = cloneObjects(leftObjects);
+  const byId = new Map(rightObjects.map((o) => [o.id, o]));
   const differences = [];
-  const used = new Set();
+  const usedIds = new Set();
+  const centres = [];
 
-  const eligible = (kinds) => rightObjects.filter((item) => kinds.includes(item.kind) && !used.has(item.id));
-  const take = (kinds) => {
-    const pool = eligible(kinds);
-    if (pool.length === 0) return null;
-    const item = random.pick(pool);
-    used.add(item.id);
-    return item;
-  };
-  const record = (type, item, x = item.x, y = item.y) => {
-    differences.push({
-      id: `diff-${differences.length + 1}`,
-      type,
-      objectId: item.id,
-      x,
-      y,
-      radius: HIT_RADII[item.kind] || 28,
-      found: false,
-    });
-  };
-
-  // 1. Something vanishes: a cat, a stool, a crate or a plant.
-  const vanished = take(['cat', 'stool', 'crate', 'plant']);
-  if (vanished) {
-    rightObjects.splice(rightObjects.indexOf(vanished), 1);
-    record('remove', vanished);
+  function canPlace(x, y, minDistance) {
+    // Keep every difference well away from the sky point used as a known
+    // empty click, and spaced out so click rings never fight each other.
+    if (distance(x, y, 300, 14) < 62) return false;
+    return centres.every((c) => distance(x, y, c.x, c.y) >= minDistance);
   }
 
-  // 2. Something appears: an extra lantern joins a row.
-  const lanternRow = rightObjects.filter((item) => item.kind === 'lantern' && item.group === 'lantern-row-0');
-  if (lanternRow.length > 1) {
-    const anchor = lanternRow[Math.floor(lanternRow.length / 2)];
-    const added = { ...anchor, id: 'lantern-added', x: anchor.x + 26, color: '#f87171' };
-    rightObjects.push(added);
-    used.add(added.id);
-    record('add', added);
+  function addDifference(diff, minDistance = 64) {
+    if (usedIds.has(diff.objectId)) return false;
+    if (!canPlace(diff.x, diff.y, minDistance)) return false;
+    differences.push(diff);
+    usedIds.add(diff.objectId);
+    centres.push({ x: diff.x, y: diff.y });
+    return true;
   }
 
-  // 3. A stall awning is repainted.
-  const stall = take(['stall']);
-  if (stall) {
-    stall.color = RECOLORS[stall.color] || '#ef4444';
-    record('recolor', stall, stall.x, stall.y - 34);
-  }
+  const ofKind = (kind) => random.shuffle(leftObjects.filter((o) => o.kind === kind));
 
-  // 4. A shopper changes shirt.
-  const person = take(['person']);
-  if (person) {
-    person.color = RECOLORS[person.color] || '#facc15';
-    record('recolor', person, person.x, person.y - 12);
-  }
-
-  // 5. A balloon leaves its bunch (the count changes).
-  const balloon = take(['balloon']);
-  if (balloon) {
-    rightObjects.splice(rightObjects.indexOf(balloon), 1);
-    record('count', balloon);
-  }
-
-  // 6. Two shoppers swap places (two differences).
-  const people = eligible(['person']);
-  if (people.length >= 2) {
-    const [a, b] = random.shuffle(people).slice(0, 2);
-    used.add(a.id);
-    used.add(b.id);
-    [a.x, b.x] = [b.x, a.x];
-    [a.y, b.y] = [b.y, a.y];
-    record('swap', a, a.x, a.y - 12);
-    if (differences.length < DIFF_COUNT) record('swap', b, b.x, b.y - 12);
-  }
-
-  // 7. Something shifts or grows: a crate slides, a lantern swells.
-  while (differences.length < DIFF_COUNT) {
-    const mover = take(['crate', 'lantern', 'stool', 'flag', 'bicycle', 'cat']);
-    if (!mover) break;
-    if (random.next() < 0.5) {
-      const shift = (subtle >= 2 ? 16 : 26) * (random.next() < 0.5 ? -1 : 1);
-      mover.x += shift;
-      record('move', mover);
-    } else {
-      mover.scale *= subtle >= 2 ? 1.35 : 1.55;
-      record('resize', mover);
+  // 1) Two shoppers swap places — that is two differences.
+  const people = ofKind('person');
+  let swapped = false;
+  for (let i = 0; i < people.length && !swapped; i += 1) {
+    for (let j = i + 1; j < people.length && !swapped; j += 1) {
+      const a = people[i];
+      const b = people[j];
+      if (Math.abs(a.x - b.x) < 150) continue;
+      const centreA = personCentre(a);
+      const centreB = personCentre(b);
+      if (!canPlace(centreA.x, centreA.y, 64) || !canPlace(centreB.x, centreB.y, 64)) continue;
+      const rightA = byId.get(a.id);
+      const rightB = byId.get(b.id);
+      const ax = rightA.x; const ay = rightA.y; const as = rightA.scale;
+      rightA.x = rightB.x; rightA.y = rightB.y; rightA.scale = rightB.scale;
+      rightB.x = ax; rightB.y = ay; rightB.scale = as;
+      addDifference({ objectId: a.id, type: 'swap', x: centreA.x, y: centreA.y, r: 30 });
+      addDifference({ objectId: b.id, type: 'swap', x: centreB.x, y: centreB.y, r: 30 });
+      swapped = true;
     }
   }
 
-  // Top up with extra recolours if a sparse scene ran short.
-  while (differences.length < DIFF_COUNT) {
-    const extra = take(['lantern', 'flag', 'balloon', 'person', 'stool']);
-    if (!extra) break;
-    extra.color = RECOLORS[extra.color] || '#ef4444';
-    record('recolor', extra);
+  // 2) Something vanishes: a cat if possible, else a stool, crate or plant.
+  const removable = [...ofKind('cat'), ...ofKind('stool'), ...ofKind('crate'), ...ofKind('plant')];
+  for (const item of removable) {
+    const centre = item.kind === 'cat'
+      ? { x: item.x, y: item.y - 16 }
+      : { x: item.x, y: item.y - 12 };
+    if (addDifference({ objectId: item.id, type: 'remove', x: centre.x, y: centre.y, r: 28 })) {
+      const index = rightObjects.findIndex((o) => o.id === item.id);
+      rightObjects.splice(index, 1);
+      byId.delete(item.id);
+      break;
+    }
   }
 
-  return { rightObjects, differences: differences.slice(0, DIFF_COUNT) };
+  // 3) An extra lantern appears on one of the wires.
+  const extraXs = random.shuffle([70, 128, 186, 244, 302, 360, 418, 476, 534]);
+  for (const x of extraXs) {
+    const row = random.int(0, 1);
+    const y = Math.round(lanternRowY(row, x));
+    if (addDifference({ objectId: 'lantern-extra', type: 'add', x, y, r: 26 })) {
+      rightObjects.push({
+        id: 'lantern-extra', kind: 'lantern', x, y, r: 12, color: '#fb7185', row,
+      });
+      break;
+    }
+  }
+
+  // 4) A stall awning changes colour.
+  for (const stall of ofKind('stall')) {
+    if (addDifference({ objectId: stall.id, type: 'recolor', x: stall.x, y: stall.y - 62, r: 38 })) {
+      const table = subtle ? SUBTLE_CONTRAST : STRONG_CONTRAST;
+      byId.get(stall.id).awning = table[stall.awning] || '#facc15';
+      break;
+    }
+  }
+
+  // 5) A balloon leaves its bunch.
+  for (const bunch of ofKind('balloons')) {
+    const removed = BALLOON_OFFSETS[bunch.count - 1];
+    const cx = bunch.x + removed[0];
+    const cy = bunch.y + removed[1];
+    if (addDifference({ objectId: bunch.id, type: 'count', x: cx, y: cy, r: 30 })) {
+      byId.get(bunch.id).count = bunch.count - 1;
+      break;
+    }
+  }
+
+  // 6) A crate slides sideways.
+  for (const crate of ofKind('crate')) {
+    if (usedIds.has(crate.id)) continue;
+    const shift = subtle ? 20 : 36;
+    const direction = crate.x < 300 ? 1 : -1;
+    const midX = crate.x + (direction * shift) / 2;
+    if (addDifference({ objectId: crate.id, type: 'move', x: midX, y: crate.y - 13, r: 34 })) {
+      byId.get(crate.id).x = crate.x + direction * shift;
+      break;
+    }
+  }
+
+  // 7) One more, picked from shirt recolour, lantern swell, or a removal.
+  const seventhAttempts = random.shuffle(['shirt', 'lantern', 'remove']);
+  for (const attempt of seventhAttempts) {
+    if (differences.length >= DIFF_COUNT) break;
+    if (attempt === 'shirt') {
+      for (const person of ofKind('person')) {
+        if (usedIds.has(person.id)) continue;
+        const centre = personCentre(person);
+        if (addDifference({ objectId: person.id, type: 'recolor', x: centre.x, y: centre.y, r: 30 })) {
+          byId.get(person.id).shirt = SHIRT_CONTRAST[person.shirt] || '#facc15';
+          break;
+        }
+      }
+    } else if (attempt === 'lantern') {
+      for (const lantern of ofKind('lantern')) {
+        if (addDifference({ objectId: lantern.id, type: 'resize', x: lantern.x, y: lantern.y, r: 30 })) {
+          byId.get(lantern.id).r = Math.round(lantern.r * (subtle ? 1.5 : 1.95));
+          break;
+        }
+      }
+    } else {
+      for (const item of [...ofKind('stool'), ...ofKind('plant'), ...ofKind('cat')]) {
+        if (usedIds.has(item.id)) continue;
+        const centre = item.kind === 'cat'
+          ? { x: item.x, y: item.y - 16 }
+          : { x: item.x, y: item.y - 12 };
+        if (addDifference({ objectId: item.id, type: 'remove', x: centre.x, y: centre.y, r: 28 })) {
+          const index = rightObjects.findIndex((o) => o.id === item.id);
+          rightObjects.splice(index, 1);
+          byId.delete(item.id);
+          break;
+        }
+      }
+    }
+  }
+
+  // Safety net: relax spacing until exactly seven differences exist.
+  let minDistance = 52;
+  while (differences.length < DIFF_COUNT && minDistance >= 30) {
+    for (const lantern of ofKind('lantern')) {
+      if (differences.length >= DIFF_COUNT) break;
+      if (addDifference(
+        { objectId: lantern.id, type: 'resize', x: lantern.x, y: lantern.y, r: 28 },
+        minDistance,
+      )) {
+        byId.get(lantern.id).r = Math.round(lantern.r * 1.9);
+      }
+    }
+    for (const person of ofKind('person')) {
+      if (differences.length >= DIFF_COUNT) break;
+      const centre = personCentre(person);
+      if (addDifference(
+        { objectId: person.id, type: 'recolor', x: centre.x, y: centre.y, r: 28 },
+        minDistance,
+      )) {
+        byId.get(person.id).shirt = SHIRT_CONTRAST[person.shirt] || '#facc15';
+      }
+    }
+    minDistance -= 8;
+  }
+
+  return { rightObjects, differences };
 }

@@ -1,60 +1,60 @@
-// Tiny Web Audio sound effects: a bright chime for a find, a low buzz for
-// a mistake, a small arpeggio for a finished set. No audio files.
+// Tiny Web Audio sound effects for Night Market Hunt: a find chime that
+// rises with the streak, a wrong-click buzz, a hint sparkle, a completion
+// arpeggio and a soft fail phrase. Everything is synthesised — no audio
+// files, no network — and the context is only created after a user gesture.
 
 export function createAudio() {
   let context = null;
   let muted = false;
 
   function ensure() {
-    if (!context) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) context = new AC();
-    }
-    if (context && context.state === 'suspended') context.resume();
+    if (typeof AudioContext === 'undefined') return null;
+    if (!context) context = new AudioContext();
+    if (context.state === 'suspended') context.resume();
     return context;
   }
 
-  function tone(freq, start, duration, type = 'sine', gain = 0.12) {
+  function tone(freq, duration, type = 'sine', volume = 0.12, delay = 0, slideTo = null) {
+    if (muted) return;
     const ctx = ensure();
-    if (!ctx || muted) return;
+    if (!ctx) return;
+    const start = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
+    const gain = ctx.createGain();
     osc.type = type;
-    osc.frequency.value = freq;
-    amp.gain.setValueAtTime(gain, ctx.currentTime + start);
-    amp.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + duration);
-    osc.connect(amp);
-    amp.connect(ctx.destination);
-    osc.start(ctx.currentTime + start);
-    osc.stop(ctx.currentTime + start + duration);
+    osc.frequency.setValueAtTime(freq, start);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + duration);
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
   }
 
   return {
-    unlock() {
-      ensure();
+    get muted() { return muted; },
+    unlock() { ensure(); },
+    toggleMute() {
+      muted = !muted;
+      return muted;
     },
-    setMuted(value) {
-      muted = value;
+    playFind(streak) {
+      const base = 520 + streak * 90;
+      tone(base, 0.12, 'sine', 0.14);
+      tone(base * 1.5, 0.16, 'sine', 0.1, 0.06);
     },
-    found(streak = 1) {
-      tone(660 + streak * 60, 0, 0.14);
-      tone(990 + streak * 60, 0.07, 0.18);
+    playWrong() {
+      tone(165, 0.22, 'sawtooth', 0.07, 0, 90);
     },
-    wrong() {
-      tone(160, 0, 0.2, 'square', 0.07);
+    playHint() {
+      tone(880, 0.12, 'triangle', 0.1);
+      tone(1174, 0.15, 'triangle', 0.08, 0.08);
     },
-    hint() {
-      tone(520, 0, 0.12);
-      tone(780, 0.09, 0.16);
+    playComplete() {
+      [523, 659, 784, 1046].forEach((freq, i) => tone(freq, 0.2, 'triangle', 0.12, i * 0.09));
     },
-    complete() {
-      [523, 659, 784, 1047].forEach((freq, i) => tone(freq, i * 0.1, 0.22));
-    },
-    fail() {
-      [392, 330, 262].forEach((freq, i) => tone(freq, i * 0.12, 0.24, 'triangle'));
-    },
-    click() {
-      tone(440, 0, 0.06);
+    playFail() {
+      [392, 330, 262].forEach((freq, i) => tone(freq, 0.24, 'triangle', 0.1, i * 0.13));
     },
   };
 }

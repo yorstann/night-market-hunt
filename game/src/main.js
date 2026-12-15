@@ -1,248 +1,231 @@
-// Night Market Hunt — boot, input wiring and the HUD.
-//
-// The rules live in game.js; this file owns the DOM: two canvases, the
-// counters, the timer bar and the overlay cards. Clicks on either canvas
-// are mapped into scene coordinates and handed to the same clickScene the
-// screenshot staging uses, so a staged find and a player's find are the
-// same event.
+// Browser shell for Night Market Hunt: wires the DOM (canvases, HUD, buttons,
+// overlay cards, keyboard) to the pure game logic, runs the animation loop,
+// and honours the ?seed= and ?shot= URL parameters used for reproducible
+// playtests and screenshot staging.
 
-import { createAudio } from './audio.js';
-import { drawPanel } from './render.js';
-import { SETS } from './scene.js';
-import { DIFF_COUNT } from './differences.js';
 import {
-  createGame, startRun, nextLevel, retryLevel, clickScene, useHint, updateGame, totalStars,
-  SCREEN_MENU, SCREEN_HOWTO, SCREEN_COMPLETE, SCREEN_FAILED, SCREEN_WIN,
-  HINT_COST, MAX_MISTAKES,
+  SCREEN_COMPLETE, SCREEN_FAILED, SCREEN_HOWTO, SCREEN_MENU, SCREEN_PLAY, SCREEN_WIN,
+  clickScene, createGame, nextLevel, restartSet, startRun, updateGame, useHint,
 } from './game.js';
+import { drawPanel } from './render.js';
+import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
 
 const params = new URLSearchParams(window.location.search);
-const shotName = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
+const seedParam = params.get('seed');
+const seed = seedParam !== null ? Number.parseInt(seedParam, 10) >>> 0 : Math.floor(Math.random() * 100000);
+const shot = params.get('shot');
 
 const game = createGame(seed);
 const audio = createAudio();
-let muted = false;
+const staged = Boolean(shot);
+if (staged) stageShot(game, shot);
 
-const el = {
-  setLabel: document.getElementById('set-label'),
-  foundCounter: document.getElementById('found-counter'),
-  scoreCounter: document.getElementById('score-counter'),
-  streakCounter: document.getElementById('streak-counter'),
-  mistakeCounter: document.getElementById('mistake-counter'),
-  muteButton: document.getElementById('mute-button'),
-  timerLabel: document.getElementById('timer-label'),
-  timerFill: document.getElementById('timer-fill'),
-  leftCanvas: document.getElementById('left-canvas'),
-  rightCanvas: document.getElementById('right-canvas'),
-  messageLine: document.getElementById('message-line'),
-  hintButton: document.getElementById('hint-button'),
-  restartButton: document.getElementById('restart-button'),
-  overlay: document.getElementById('overlay'),
-  menuCard: document.getElementById('menu-card'),
-  howtoCard: document.getElementById('howto-card'),
-  completeCard: document.getElementById('complete-card'),
-  failedCard: document.getElementById('failed-card'),
-  winCard: document.getElementById('win-card'),
-  completeTitle: document.getElementById('complete-title'),
-  completeStars: document.getElementById('complete-stars'),
-  completeSummary: document.getElementById('complete-summary'),
-  failedSummary: document.getElementById('failed-summary'),
-  winStars: document.getElementById('win-stars'),
-  winSummary: document.getElementById('win-summary'),
-  status: document.getElementById('status'),
+const el = (id) => document.getElementById(id);
+const leftCanvas = el('left-canvas');
+const rightCanvas = el('right-canvas');
+const leftCtx = leftCanvas.getContext('2d');
+const rightCtx = rightCanvas.getContext('2d');
+
+const foundCounter = el('found-counter');
+const scoreCounter = el('score-counter');
+const streakCounter = el('streak-counter');
+const mistakeCounter = el('mistake-counter');
+const setLabel = el('set-label');
+const timeLabel = el('time-label');
+const timerFill = el('timer-fill');
+const messageLine = el('message-line');
+const hintButton = el('hint-button');
+const restartButton = el('restart-button');
+const soundButton = el('sound-button');
+
+const cards = {
+  menu: el('menu-card'),
+  howto: el('howto-card'),
+  complete: el('complete-card'),
+  failed: el('failed-card'),
+  win: el('win-card'),
 };
 
-const leftCtx = el.leftCanvas.getContext('2d');
-const rightCtx = el.rightCanvas.getContext('2d');
-
 function formatTime(seconds) {
-  const whole = Math.max(0, Math.ceil(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  const total = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-function showOnlyCard(card) {
-  for (const item of [el.menuCard, el.howtoCard, el.completeCard, el.failedCard, el.winCard]) {
-    item.hidden = item !== card;
-  }
-  el.overlay.hidden = card === null;
+function starString(stars, of) {
+  let text = '';
+  for (let i = 0; i < of; i += 1) text += i < stars ? '★' : '☆';
+  return text;
 }
 
-function renderCards() {
-  if (game.screen === SCREEN_MENU) showOnlyCard(el.menuCard);
-  else if (game.screen === SCREEN_HOWTO) showOnlyCard(el.howtoCard);
-  else if (game.screen === SCREEN_COMPLETE) {
-    const result = game.lastResult;
-    el.completeTitle.textContent = `${SETS[game.setIndex].name} Complete!`;
-    el.completeStars.textContent = '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars);
-    el.completeSummary.textContent = `All ${DIFF_COUNT} differences found · ${result.levelScore} points this set · ${result.timeLeft}s to spare · ${result.mistakes} mistakes · ${result.hintsUsed} hints. Total score: ${game.score}.`;
-    showOnlyCard(el.completeCard);
-  } else if (game.screen === SCREEN_FAILED) {
-    el.failedSummary.textContent = `${game.lastResult.reason} You found ${game.lastResult.found} of ${DIFF_COUNT}. Score so far: ${game.score}.`;
-    showOnlyCard(el.failedCard);
-  } else if (game.screen === SCREEN_WIN) {
-    const stars = totalStars(game);
-    el.winStars.textContent = '★'.repeat(stars) + '☆'.repeat(9 - stars);
-    el.winSummary.textContent = `All three sets cleared — ${game.totalFound} differences found for ${game.score} points and ${stars} of 9 stars. The pasar malam keeps no secrets from you.`;
-    showOnlyCard(el.winCard);
-  } else {
-    showOnlyCard(null);
-  }
-}
-
-function updateHud() {
+function syncHud() {
   const level = game.level;
-  el.setLabel.textContent = SETS[game.setIndex].name;
-  el.foundCounter.textContent = level
-    ? `Found ${level.foundCount}/${DIFF_COUNT} · ${DIFF_COUNT - level.foundCount} left`
-    : `Found 0/${DIFF_COUNT} · ${DIFF_COUNT} left`;
-  el.scoreCounter.textContent = `Score ${game.score}`;
-  el.streakCounter.textContent = level && level.streak > 1 ? `Streak ×${level.streak}` : '';
-  el.mistakeCounter.textContent = `Mistakes ${level ? level.mistakes : 0}/${MAX_MISTAKES}`;
-  el.muteButton.textContent = muted ? 'Sound Off' : 'Sound On';
-  if (level) {
-    el.timerLabel.textContent = `Time ${formatTime(level.timeLeft)}`;
-    const ratio = Math.max(0, level.timeLeft / level.timeLimit);
-    el.timerFill.style.width = `${ratio * 100}%`;
-    el.timerFill.classList.toggle('low', ratio <= 0.25);
+  setLabel.textContent = `Set ${game.setIndex + 1} · ${level.name}`;
+  foundCounter.textContent = `Found ${level.foundCount}/7 · ${7 - level.foundCount} left`;
+  scoreCounter.textContent = `Score ${game.score}`;
+  streakCounter.textContent = `Streak ×${level.streak}`;
+  streakCounter.style.visibility = level.streak > 0 ? 'visible' : 'hidden';
+  mistakeCounter.textContent = `Mistakes ${level.mistakes}/3`;
+  timeLabel.textContent = `Time ${formatTime(level.timeLeft)}`;
+  const fraction = Math.max(0, level.timeLeft / level.duration);
+  timerFill.style.width = `${fraction * 100}%`;
+  timerFill.classList.toggle('danger', fraction < 0.25);
+  messageLine.textContent = game.message;
+  messageLine.classList.toggle('bad', game.message.startsWith('Not there'));
+  const playing = game.screen === SCREEN_PLAY;
+  hintButton.disabled = !playing;
+  restartButton.disabled = !playing && game.screen !== SCREEN_FAILED;
+
+  cards.menu.hidden = game.screen !== SCREEN_MENU;
+  cards.howto.hidden = game.screen !== SCREEN_HOWTO;
+  cards.complete.hidden = game.screen !== SCREEN_COMPLETE;
+  cards.failed.hidden = game.screen !== SCREEN_FAILED;
+  cards.win.hidden = game.screen !== SCREEN_WIN;
+
+  if (game.screen === SCREEN_COMPLETE) {
+    el('complete-title').textContent = `Set ${game.setIndex + 1} · ${level.name} Complete!`;
+    el('complete-stars').textContent = starString(level.stars, 3);
+    el('complete-summary').textContent =
+      `All 7 differences found · ${level.pointsEarned} points this set · `
+      + `${Math.ceil(level.timeLeft)}s to spare · ${level.mistakes} mistakes · `
+      + `${level.hintsUsed} hints. Total score: ${game.score}.`;
   }
-  el.messageLine.textContent = game.message;
-  el.messageLine.style.color = game.messageKind === 'bad' ? '#fca5a5' : game.messageKind === 'good' ? '#a7f3d0' : '#fef9c3';
-  el.hintButton.disabled = !(game.screen === 'play' && game.score >= HINT_COST);
-  el.hintButton.textContent = `Hint · ${HINT_COST} pts`;
-  el.restartButton.disabled = game.screen !== 'play';
-  renderCards();
+  if (game.screen === SCREEN_FAILED) {
+    el('failed-reason').textContent =
+      `${level.failReason} You found ${level.foundCount}/7 in ${level.name}.`;
+  }
+  if (game.screen === SCREEN_WIN) {
+    el('win-stars').textContent = starString(game.totalStars, 9);
+    el('win-summary').textContent =
+      `Every difference in all three sets found! Final score ${game.score} `
+      + `with ${game.totalStars} of 9 stars.`;
+  }
 }
 
 function draw() {
-  const level = game.level;
-  if (!level) return;
-  const view = {
-    setIndex: game.setIndex,
-    found: level.differences.filter((diff) => diff.found),
-    hint: level.hint ? { x: level.hint.x, y: level.hint.y } : null,
-    wrongMarks: level.wrongMarks,
-    animTime: game.animTime,
-  };
-  drawPanel(leftCtx, level.leftObjects, view);
-  drawPanel(rightCtx, level.rightObjects, view);
+  const meta = { setIndex: game.setIndex, seed: game.seed };
+  drawPanel(leftCtx, game.level.leftObjects, game.level, meta);
+  drawPanel(rightCtx, game.level.rightObjects, game.level, meta);
 }
 
-function handleCanvasClick(event) {
-  audio.unlock();
-  const canvas = event.currentTarget;
-  const rect = canvas.getBoundingClientRect();
-  const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
-  const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
+function handleSceneClick(event) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) / rect.width) * 600;
+  const y = ((event.clientY - rect.top) / rect.height) * 450;
+  const before = game.screen;
   const result = clickScene(game, x, y);
-  if (result === 'found') {
-    audio.found(game.level ? game.level.streak : 1);
-    if (game.screen === SCREEN_COMPLETE || game.screen === SCREEN_WIN) audio.complete();
-  } else if (result === 'wrong') {
-    audio.wrong();
-    if (game.screen === SCREEN_FAILED) audio.fail();
-  }
-  updateHud();
+  if (result === 'found') audio.playFind(game.level.streak);
+  else if (result === 'wrong') audio.playWrong();
+  if (before === SCREEN_PLAY && game.screen === SCREEN_COMPLETE) audio.playComplete();
+  if (before === SCREEN_PLAY && game.screen === SCREEN_WIN) audio.playComplete();
+  if (before === SCREEN_PLAY && game.screen === SCREEN_FAILED) audio.playFail();
+  syncHud();
+  draw();
 }
 
-el.leftCanvas.addEventListener('click', handleCanvasClick);
-el.rightCanvas.addEventListener('click', handleCanvasClick);
+leftCanvas.addEventListener('click', handleSceneClick);
+rightCanvas.addEventListener('click', handleSceneClick);
 
-function doHint() {
-  audio.unlock();
-  if (useHint(game)) audio.hint();
-  updateHud();
-}
-
-el.hintButton.addEventListener('click', doHint);
-el.restartButton.addEventListener('click', () => {
-  audio.unlock();
-  retryLevel(game);
-  audio.click();
-  updateHud();
-});
-el.muteButton.addEventListener('click', () => {
-  muted = !muted;
-  audio.setMuted(muted);
-  updateHud();
-});
-
-function begin() {
+el('play-button').addEventListener('click', () => {
   audio.unlock();
   startRun(game);
-  audio.click();
-  updateHud();
-}
-
-document.getElementById('play-button').addEventListener('click', begin);
-document.getElementById('howto-play-button').addEventListener('click', begin);
-document.getElementById('howto-button').addEventListener('click', () => {
+  syncHud();
+  draw();
+});
+el('howto-button').addEventListener('click', () => {
   game.screen = SCREEN_HOWTO;
-  updateHud();
+  syncHud();
 });
-document.getElementById('howto-back-button').addEventListener('click', () => {
+el('howto-back').addEventListener('click', () => {
   game.screen = SCREEN_MENU;
-  updateHud();
+  syncHud();
 });
-document.getElementById('next-button').addEventListener('click', () => {
+hintButton.addEventListener('click', () => {
+  if (useHint(game)) audio.playHint();
+  syncHud();
+  draw();
+});
+restartButton.addEventListener('click', () => {
+  restartSet(game);
+  syncHud();
+  draw();
+});
+el('next-button').addEventListener('click', () => {
   nextLevel(game);
-  audio.click();
-  updateHud();
+  syncHud();
+  draw();
 });
-document.getElementById('replay-button').addEventListener('click', () => {
-  retryLevel(game);
-  audio.click();
-  updateHud();
+el('replay-button').addEventListener('click', () => {
+  restartSet(game);
+  syncHud();
+  draw();
 });
-document.getElementById('retry-button').addEventListener('click', () => {
-  retryLevel(game);
-  audio.click();
-  updateHud();
+el('retry-button').addEventListener('click', () => {
+  restartSet(game);
+  syncHud();
+  draw();
 });
-document.getElementById('failed-menu-button').addEventListener('click', () => {
+el('failed-menu-button').addEventListener('click', () => {
   game.screen = SCREEN_MENU;
-  updateHud();
+  syncHud();
 });
-document.getElementById('again-button').addEventListener('click', begin);
+el('again-button').addEventListener('click', () => {
+  startRun(game);
+  syncHud();
+  draw();
+});
+el('win-menu-button').addEventListener('click', () => {
+  game.screen = SCREEN_MENU;
+  syncHud();
+});
+soundButton.addEventListener('click', () => {
+  const muted = audio.toggleMute();
+  soundButton.textContent = muted ? 'Sound Off' : 'Sound On';
+});
+
+function advance() {
+  if (game.screen === SCREEN_MENU) startRun(game);
+  else if (game.screen === SCREEN_HOWTO) game.screen = SCREEN_MENU;
+  else if (game.screen === SCREEN_COMPLETE) nextLevel(game);
+  else if (game.screen === SCREEN_FAILED) restartSet(game);
+  else if (game.screen === SCREEN_WIN) startRun(game);
+  syncHud();
+  draw();
+}
 
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
-  if (key === 'h') doHint();
-  else if (key === 'r' && game.screen === 'play') {
-    retryLevel(game);
-    updateHud();
+  if (key === 'h') {
+    if (useHint(game)) audio.playHint();
+    syncHud();
+    draw();
+  } else if (key === 'r') {
+    if (game.screen === SCREEN_PLAY || game.screen === SCREEN_FAILED) restartSet(game);
+    syncHud();
+    draw();
   } else if (key === 'm') {
-    muted = !muted;
-    audio.setMuted(muted);
-    updateHud();
+    const muted = audio.toggleMute();
+    soundButton.textContent = muted ? 'Sound Off' : 'Sound On';
   } else if (key === 'enter' || key === ' ') {
-    if (game.screen === SCREEN_MENU || game.screen === SCREEN_HOWTO || game.screen === SCREEN_WIN) begin();
-    else if (game.screen === SCREEN_COMPLETE) {
-      nextLevel(game);
-      updateHud();
-    } else if (game.screen === SCREEN_FAILED) {
-      retryLevel(game);
-      updateHud();
-    }
+    event.preventDefault();
+    advance();
   }
 });
 
-// Staged screenshots boot the real game and play it through clickScene.
-if (shotName) {
-  stageShot(shotName, game);
+let lastTime = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (!staged) {
+    const before = game.screen;
+    updateGame(game, dt);
+    if (before === SCREEN_PLAY && game.screen === SCREEN_FAILED) audio.playFail();
+  }
+  syncHud();
+  draw();
+  window.requestAnimationFrame(frame);
 }
 
-let lastTimestamp = performance.now();
-function frame(now) {
-  const dt = Math.min(0.25, (now - lastTimestamp) / 1000);
-  lastTimestamp = now;
-  if (!shotName) updateGame(game, dt);
-  else game.animTime += dt;
-  draw();
-  updateHud();
-  requestAnimationFrame(frame);
-}
-updateHud();
-requestAnimationFrame(frame);
+syncHud();
+draw();
+window.requestAnimationFrame(frame);

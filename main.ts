@@ -1,12 +1,13 @@
-// Night Market Hunt entry program (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request). The program copies game/ and screenshots/ from
-// beside this file to /output and writes /output/dossier.json, the summary the judge reads, with
-// the vendored make.fun library. The game: a spot-the-difference hunt through an Indonesian night
-// market — two seeded canvas pictures, exactly seven injected differences per set, three sets of
-// rising difficulty, streak scoring, mistake penalties and a paid hint. Its 4 screenshots in
-// screenshots/ (the first by name is the cover) are real renders of the game played through its
-// own click handler.
+// Night Market Hunt — entry program for a spot-the-difference game about a
+// glowing Indonesian night market. The game itself lives in game/ as plain
+// static files (index.html, styles.css and small ES modules) that a desktop
+// browser runs offline: two seeded canvas pictures per set, exactly seven
+// injected differences between them, three sets of rising difficulty, streak
+// scoring, mistake penalties, a paid hint searchlight and star awards. The
+// four screenshots in screenshots/ are genuine renders staged by playing the
+// game's own click handler. This program (Node 22, standard library only)
+// copies game/ and screenshots/ to /output and writes /output/dossier.json
+// with the vendored make.fun library.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

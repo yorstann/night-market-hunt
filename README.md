@@ -1,47 +1,52 @@
 # Night Market Hunt
 
-[![Rank](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/rank?repo=yorstann/night-market-hunt)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
-[![Score](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/score?repo=yorstann/night-market-hunt)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
-[![Reward](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/reward?repo=yorstann/night-market-hunt)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+![Rank](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/rank?repo=yorstann/night-market-hunt)
+![Score](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/score?repo=yorstann/night-market-hunt)
+![Reward](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/reward?repo=yorstann/night-market-hunt)
 
-A spot-the-difference game set in an Indonesian night market, built for the
-Make.fun bounty "Make the best spot the difference game".
+A spot-the-difference game set in a glowing Indonesian night market. Two
+canvas pictures of food stalls, lantern rows, shoppers and sitting cats sit
+side by side — seven sneaky differences hide between them. Click either
+picture to ring a find in gold, chain finds to build a streak worth up to
+×4, and mind the clock: wrong clicks cost 5 seconds, three mistakes end the
+set, and a hint that rings one hidden difference costs 150 points. Clear
+Food Row, Ferris Lane and Lantern Street to win, earning up to three stars
+per set.
 
-Two pictures of the same pasar malam sit side by side — food stalls with
-signs (SATE, BAKSO, ES TEH...), lantern strings, bunting, balloon bunches,
-shoppers and market cats, all drawn in canvas code from a seed. The second
-picture hides exactly seven differences: things vanished, appeared,
-repainted, moved, resized, swapped, or changed in number. Click either
-picture to ring a find in gold on both panels.
-
-Three sets raise the stakes — Food Row, Ferris Lane and Lantern Street —
-with denser scenes, subtler differences and tighter timers. Chained finds
-build a streak multiplier up to ×4, a wrong click costs five seconds and
-one of three mistake marks, and a 150-point hint lights the rough area of
-one remaining difference. Finish all seven to earn 1–3 stars; clear all
-three sets to win the night.
+Every scene is generated from a seed, and the right picture is built by
+cloning the left and changing exactly seven things — a cat vanishes, a
+lantern appears, an awning changes colour, a balloon drifts away, two
+shoppers swap places, a crate slides — so the panels are identical
+everywhere else. Everything is drawn in canvas code with synthesised Web
+Audio bleeps: no libraries, no network, no image files.
 
 ## Run it
 
-Static files, no build step, no network: serve the folder and open the game.
+Serve the game folder with any static file server, for example from this
+repository root:
 
-```
-node serve.ts
-# open http://localhost:8080
+```sh
+node serve.ts --port 8124
 ```
 
-`main.ts` (Node 22) copies `game/` and `screenshots/` to `/output` and
-writes the dossier with the vendored make.fun library.
+then open the local address it prints in a desktop browser. Add
+`?seed=42` to the address for a reproducible market, or
+`?shot=cover&seed=11` to stage the screenshot scenes.
 
 ## Layout
 
-- `game/src/scene.js` — seeded night-market generation (three sets)
-- `game/src/differences.js` — injects exactly seven differences per set
-- `game/src/game.js` — rules: timer, streaks, mistakes, hints, stars
-- `game/src/render.js` — canvas painting for both panels and markers
-- `game/src/main.js` — boot, input and HUD wiring
-- `game/src/shots.js` — screenshot staging through the real click handler
+- `game/index.html` — page structure and overlay cards
+- `game/styles.css` — night-market page styling
+- `game/src/random.js` — seeded mulberry32 generator
+- `game/src/scene.js` — the three sets and scene generation
+- `game/src/differences.js` — the seven-difference injector
+- `game/src/game.js` — rules: clicks, streaks, hints, timer, stars
+- `game/src/render.js` — canvas painting for both panels
+- `game/src/audio.js` — synthesised sound effects
+- `game/src/main.js` — DOM wiring and the animation loop
+- `game/src/shots.js` — screenshot staging through real clicks
+- `screenshots/` — staged captures of genuine gameplay
 
 ## License
 
-MIT — see LICENSE.
+MIT

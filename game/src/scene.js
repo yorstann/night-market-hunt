@@ -1,148 +1,179 @@
-// Scene generation for Night Market Hunt: three night-market sets, each a
-// list of drawable objects laid out from a seed.
-//
-// A scene is plain data — stalls, lanterns, shoppers, balloons, crates,
-// flags, cats and a ferris wheel with positions, scales and colours — so
-// the difference injector can copy the list and change exactly seven
-// things, and the renderer can paint either panel from its list. The
-// market gets denser and its differences subtler from set to set.
-
-export const SCENE_W = 600;
-export const SCENE_H = 450;
-
-const STALL_SIGNS = ['SATE', 'BAKSO', 'ES TEH', 'MIE GORENG', 'JAGUNG', 'ROTI BAKAR', 'KOPI', 'SOTO', 'NASI UDUK', 'CILOK'];
-const AWNING_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316'];
-const SHIRT_COLORS = ['#facc15', '#38bdf8', '#fb7185', '#4ade80', '#c084fc', '#f8fafc', '#fb923c', '#2dd4bf'];
-const BALLOON_COLORS = ['#ef4444', '#facc15', '#38bdf8', '#4ade80', '#ec4899', '#a78bfa'];
-const LANTERN_COLORS = ['#fbbf24', '#f87171', '#fde68a', '#fdba74', '#fca5a5'];
+// Scene generation for Night Market Hunt: builds the left picture as a list
+// of plain objects (stalls, lanterns, shoppers, cats, crates...) in 600x450
+// scene coordinates. The right picture is derived from this list, so the two
+// panels are identical except for the injected differences.
 
 export const SETS = [
-  {
-    id: 'food-row',
-    name: 'Set 1 · Food Row',
-    timeLimit: 120,
-    blurb: 'Warm-up stalls and big, friendly differences.',
-    people: 5,
-    balloons: 1,
-    lanternRows: 2,
-    subtle: 0,
-  },
-  {
-    id: 'ferris-lane',
-    name: 'Set 2 · Ferris Lane',
-    timeLimit: 100,
-    blurb: 'The wheel turns, the crowd thickens, differences hide better.',
-    people: 8,
-    balloons: 2,
-    lanternRows: 3,
-    subtle: 1,
-  },
-  {
-    id: 'lantern-street',
-    name: 'Set 3 · Lantern Street',
-    timeLimit: 85,
-    blurb: 'A river of lanterns — and seven quiet lies.',
-    people: 11,
-    balloons: 3,
-    lanternRows: 4,
-    subtle: 2,
-  },
+  { name: 'Food Row', time: 120, people: 5, lanternRows: 2, wheel: false, subtle: false },
+  { name: 'Ferris Lane', time: 100, people: 8, lanternRows: 3, wheel: true, subtle: false },
+  { name: 'Lantern Street', time: 85, people: 11, lanternRows: 4, wheel: true, subtle: true },
 ];
 
-let objectCounter = 0;
-function object(kind, x, y, props = {}) {
-  objectCounter += 1;
-  return { id: `${kind}-${objectCounter}`, kind, x, y, scale: 1, color: '#ffffff', flip: false, ...props };
+const SIGN_NAMES = [
+  'SATE', 'BAKSO', 'ES TEH', 'MIE GORENG', 'JAGUNG',
+  'ROTI BAKAR', 'KOPI', 'SOTO', 'NASI UDUK', 'CILOK',
+];
+
+// [awning colour, stripe colour]
+const AWNING_PALETTES = [
+  ['#ef4444', '#fef3c7'],
+  ['#14b8a6', '#ecfeff'],
+  ['#f59e0b', '#fff7ed'],
+  ['#ec4899', '#fdf2f8'],
+  ['#3b82f6', '#eff6ff'],
+  ['#22c55e', '#f0fdf4'],
+];
+
+const FOOD_COLOURS = ['#f97316', '#facc15', '#84cc16', '#ef4444', '#a855f7', '#fde68a'];
+const LANTERN_COLOURS = ['#fbbf24', '#fb7185', '#fde68a', '#fda4af', '#fcd34d', '#fca5a5'];
+const SHIRT_COLOURS = [
+  '#22c55e', '#3b82f6', '#f97316', '#ec4899', '#a855f7',
+  '#14b8a6', '#facc15', '#ef4444', '#f8fafc', '#38bdf8', '#84cc16',
+];
+const SKIN_TONES = ['#f2c79b', '#e0ac7e', '#c98a5e', '#a96b42'];
+const HAIR_COLOURS = ['#1f2937', '#111827', '#3b2314', '#000000'];
+const PANTS_COLOURS = ['#334155', '#1e3a5f', '#4a2c2a', '#14532d', '#3b0764'];
+const CRATE_COLOURS = ['#b45309', '#92400e', '#a16207', '#7c4a21'];
+const STOOL_COLOURS = ['#14b8a6', '#ef4444', '#f59e0b', '#3b82f6', '#ec4899'];
+
+// Balloon positions relative to the bunch hand point, shared with the
+// difference injector and the renderer so a removed balloon lines up.
+export const BALLOON_OFFSETS = [
+  [-17, -40], [1, -50], [18, -39], [-8, -27],
+];
+
+export function lanternRowY(row, x) {
+  return 58 + row * 38 + Math.sin((x / 600) * Math.PI) * 10;
 }
 
-/** Lay out one set's objects from a seed. Returns a fresh array. */
+export function personCentre(person) {
+  return { x: person.x, y: person.y - 34 * person.scale };
+}
+
 export function generateScene(setIndex, random) {
-  objectCounter = 0;
   const set = SETS[setIndex];
   const objects = [];
 
-  // Food stalls along the back row.
-  const stallXs = [70, 210, 350, 490];
-  const signs = random.shuffle(STALL_SIGNS);
-  stallXs.forEach((x, i) => {
-    objects.push(object('stall', x + random.range(-8, 8), 205, {
-      color: random.pick(AWNING_COLORS),
+  // Four food stalls across the middle of the scene.
+  const signs = random.shuffle(SIGN_NAMES);
+  const palettes = random.shuffle(AWNING_PALETTES);
+  const stallCentres = [80, 224, 368, 512];
+  stallCentres.forEach((centreX, i) => {
+    const palette = palettes[i % palettes.length];
+    objects.push({
+      id: `stall-${i}`,
+      kind: 'stall',
+      x: centreX,
+      y: 255,
+      w: 128,
+      h: 150,
+      awning: palette[0],
+      awningAlt: palette[1],
       sign: signs[i],
-      scale: random.range(0.95, 1.08),
-    }));
+      food: [random.pick(FOOD_COLOURS), random.pick(FOOD_COLOURS), random.pick(FOOD_COLOURS)],
+    });
   });
 
-  // Lantern strings across the sky.
+  // Rows of glowing lanterns on sagging wires.
   for (let row = 0; row < set.lanternRows; row += 1) {
-    const y = 42 + row * 34;
-    const count = 7 + row;
-    for (let i = 0; i < count; i += 1) {
-      const x = 30 + (i * (SCENE_W - 60)) / (count - 1) + random.range(-5, 5);
-      objects.push(object('lantern', x, y + Math.sin((i / count) * Math.PI) * 10, {
-        color: random.pick(LANTERN_COLORS),
-        group: `lantern-row-${row}`,
-        scale: random.range(0.85, 1.15),
-      }));
+    const offset = row % 2 === 0 ? 0 : 28;
+    let index = 0;
+    for (let x = 38 + offset; x <= 566; x += 58) {
+      objects.push({
+        id: `lantern-${row}-${index}`,
+        kind: 'lantern',
+        x,
+        y: Math.round(lanternRowY(row, x)),
+        r: 11 + (index % 3),
+        color: LANTERN_COLOURS[(index + row * 2) % LANTERN_COLOURS.length],
+        row,
+      });
+      index += 1;
     }
   }
 
-  // Bunting flags between two poles.
-  for (let i = 0; i < 9; i += 1) {
-    objects.push(object('flag', 60 + i * 60, 130 + Math.sin((i / 8) * Math.PI) * 14, {
-      color: random.pick(BALLOON_COLORS),
-      group: 'bunting',
-    }));
-  }
+  // Crates stacked near the stalls.
+  [36, 178, 332, 480].forEach((x, i) => {
+    objects.push({
+      id: `crate-${i}`,
+      kind: 'crate',
+      x: x + random.int(-5, 5),
+      y: 404,
+      w: 36,
+      h: 27,
+      color: CRATE_COLOURS[i % CRATE_COLOURS.length],
+    });
+  });
 
-  // Crates and stools in front of the stalls.
-  for (let i = 0; i < 6; i += 1) {
-    objects.push(object('crate', 50 + i * 95 + random.range(-14, 14), 300 + random.range(-6, 10), {
-      color: random.pick(['#b45309', '#92400e', '#a16207']),
-      scale: random.range(0.85, 1.15),
-    }));
-  }
-  for (let i = 0; i < 5; i += 1) {
-    objects.push(object('stool', 80 + i * 110 + random.range(-16, 16), 352 + random.range(-5, 8), {
-      color: random.pick(['#dc2626', '#2563eb', '#059669', '#d97706']),
-    }));
-  }
+  // Small stools in front of the stalls.
+  [96, 206, 300, 410, 522].forEach((x, i) => {
+    objects.push({
+      id: `stool-${i}`,
+      kind: 'stool',
+      x: x + random.int(-4, 4),
+      y: 396,
+      color: STOOL_COLOURS[(i + setIndex) % STOOL_COLOURS.length],
+    });
+  });
 
-  // Balloon bunches tied near the stalls.
-  for (let bunch = 0; bunch < set.balloons; bunch += 1) {
-    const baseX = 120 + bunch * 190 + random.range(-20, 20);
-    const count = random.int(3, 4);
-    for (let i = 0; i < count; i += 1) {
-      objects.push(object('balloon', baseX + (i - count / 2) * 17, 232 - (i % 2) * 14, {
-        color: random.pick(BALLOON_COLORS),
-        group: `balloons-${bunch}`,
-      }));
-    }
-  }
+  // Potted plants between the stalls.
+  [20, 152, 296, 440, 580].forEach((x, i) => {
+    objects.push({
+      id: `plant-${i}`,
+      kind: 'plant',
+      x,
+      y: 338,
+      size: 1 + (i % 2) * 0.15,
+    });
+  });
 
-  // The crowd: shoppers with coloured shirts, some carrying bags or hats.
+  // Two balloon bunches in the gaps between stalls, clear of the signs.
+  objects.push({
+    id: 'balloons-0', kind: 'balloons', x: 152, y: 288, count: 3,
+    colors: ['#38bdf8', '#a855f7', '#fb7185', '#facc15'],
+  });
+  objects.push({
+    id: 'balloons-1', kind: 'balloons', x: 440, y: 288, count: 3,
+    colors: ['#facc15', '#38bdf8', '#a855f7', '#fb7185'],
+  });
+
+  // A bicycle parked by the right lamp post.
+  objects.push({ id: 'bicycle', kind: 'bicycle', x: 546, y: 356 });
+
+  // Shoppers: one per slot so they never overlap each other badly.
+  const shirts = random.shuffle(SHIRT_COLOURS);
+  const slotWidth = 540 / set.people;
+  const depthRows = [
+    { y: 356, scale: 0.88 },
+    { y: 380, scale: 1 },
+    { y: 404, scale: 1.1 },
+  ];
   for (let i = 0; i < set.people; i += 1) {
-    objects.push(object('person', 40 + (i * (SCENE_W - 80)) / Math.max(1, set.people - 1) + random.range(-12, 12), 330 + random.range(-16, 26), {
-      color: random.pick(SHIRT_COLORS),
-      flip: random.next() < 0.5,
-      scale: random.range(1.02, 1.24),
-      bag: random.next() < 0.45,
-      hat: random.next() < 0.35,
-    }));
+    const depth = depthRows[i % depthRows.length];
+    objects.push({
+      id: `person-${i}`,
+      kind: 'person',
+      x: Math.round(34 + slotWidth * i + random.range(4, Math.max(8, slotWidth - 14))),
+      y: depth.y + random.int(-3, 3),
+      scale: depth.scale,
+      shirt: shirts[i % shirts.length],
+      skin: random.pick(SKIN_TONES),
+      hair: random.pick(HAIR_COLOURS),
+      pants: random.pick(PANTS_COLOURS),
+      hat: random.chance(0.45),
+      bag: random.chance(0.4),
+    });
   }
 
-  // Market cats, sitting where they please.
-  objects.push(object('cat', random.range(90, 180), 392, { color: '#f59e0b', flip: random.next() < 0.5 }));
-  objects.push(object('cat', random.range(400, 510), 398, { color: '#e5e7eb', flip: random.next() < 0.5 }));
-
-  // A bicycle leaning by the last stall, and a potted plant or two.
-  objects.push(object('bicycle', 545, 318, { color: '#38bdf8' }));
-  objects.push(object('plant', 42, 300, { scale: random.range(0.9, 1.1) }));
-  objects.push(object('plant', 558, 296, { scale: random.range(0.9, 1.1), flip: true }));
-
-  // Ferris wheel silhouette anchors set 2 and 3.
-  if (setIndex >= 1) {
-    objects.push(object('wheel', 300, 128, { scale: 1 }));
-  }
+  // Two sitting cats watching the market.
+  objects.push({
+    id: 'cat-0', kind: 'cat',
+    x: 126 + random.int(-8, 8), y: 424, color: '#f59e0b', dark: '#b45309',
+  });
+  objects.push({
+    id: 'cat-1', kind: 'cat',
+    x: 466 + random.int(-8, 8), y: 426, color: '#f8fafc', dark: '#94a3b8',
+  });
 
   return objects;
 }
