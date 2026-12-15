@@ -5,10 +5,10 @@
 ![Reward](https://make.fun/badges/competition/best-spot-the-difference-game-20261215-0400/reward?repo=yorstann/night-market-hunt)
 
 A spot-the-difference game set in a glowing Indonesian night market. Two
-canvas pictures of food stalls with big sign boards, a bakso street
-cart with a glass display case and a steaming steel pot, shoppers and
-market cats sit side by side — seven sneaky differences hide between
-them. Click either
+canvas pictures of food stalls with big sign boards, a giant bakso
+street cart with a glass display case and a steaming steel pot,
+shoppers and giant market cats sit side by side against a near-black
+night sky — seven bold differences hide between them. Click either
 picture to ring a find in gold, chain finds to build a streak worth up to
 ×4, and mind the clock: wrong clicks cost 5 seconds, three mistakes end the
 set, and a hint that rings one hidden difference costs 150 points. Clear
@@ -18,9 +18,10 @@ per set.
 Every scene is generated from a seed, and the right picture is built by
 cloning the left and changing exactly seven things — each one a small
 market story that gets subtler per set: a stall sign is repainted (ES TEH
-becomes ES JERUK), a cat vanishes or moves house, the bakso cart's tarp
-roof is repainted, a yellow lantern turns red, the bicycle disappears,
-plates of food go missing, a shopper's cap comes off, two shoppers swap
+becomes ES JERUK), the whole bakso cart vanishes, the ferris wheel's
+lights flip from gold to magenta, a giant cat relocates across the
+market or vanishes, the bicycle disappears, plates of food go missing,
+a whole shopper or balloon bunch goes missing, two shoppers swap
 places. The panels are identical
 everywhere else. Everything is drawn in canvas code with synthesised Web
 Audio bleeps: no libraries, no network, no image files.

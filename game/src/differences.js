@@ -55,7 +55,7 @@ const YELLOW_LANTERNS = ['#ffb020', '#ffe066', '#ffd60a'];
 
 // A repainted sign also gets a new board colour, so the change reads even
 // when the lettering is too small to make out.
-const SIGN_BOARD_COLOURS = ['#7f1d1d', '#14532d', '#713f12', '#581c87'];
+const SIGN_BOARD_COLOURS = ['#dc2626', '#16a34a', '#d97706', '#7c3aed'];
 
 function cloneObjects(objects) {
   return JSON.parse(JSON.stringify(objects));
@@ -109,13 +109,18 @@ export function injectDifferences(leftObjects, random, subtle) {
     // will sit fully inside the picture instead of clipping its edge.
     const bikeCentre = { x: 546, y: 336 };
     const clearOfBike = (c) => setIndex === 0 || distance(c.x, c.y, bikeCentre.x, bikeCentre.y) >= 74;
-    // Keep the swap clear of the bakso cart's tarp roof so it can be
-    // repainted as its own difference in sets 1-2.
-    const cartCentre = { x: 300, y: 251 };
-    const clearOfCart = (c) => distance(c.x, c.y, cartCentre.x, cartCentre.y) >= 74;
+    // Keep the swap clear of the giant bakso cart's footprint and of the
+    // giant cats' move midpoints, so those extreme differences always fit.
+    const cartCentre = { x: 300, y: 320 };
+    const clearOfCart = (c) => distance(c.x, c.y, cartCentre.x, cartCentre.y) >= 110;
+    const catMids = [{ x: 201, y: 408 }, { x: 391, y: 408 }];
+    const clearOfCats = (c) => catMids.every((m) => distance(c.x, c.y, m.x, m.y) >= 100);
     const ringFits = (c) => c.x >= 58 && c.x <= 542;
+    const bikeFits = (c) => setIndex === 0 || distance(c.x, c.y, bikeCentre.x, bikeCentre.y) >= 64;
     let chosen = null;
     let fallback = null;
+    let fallbackClear = null;
+    let fallbackBike = null;
     for (let i = 0; i < people.length && !chosen; i += 1) {
       for (let j = i + 1; j < people.length && !chosen; j += 1) {
         const a = people[i];
@@ -125,16 +130,17 @@ export function injectDifferences(leftObjects, random, subtle) {
         const centreB = personCentre(b);
         if (!canPlace(centreA.x, centreA.y, 64) || !canPlace(centreB.x, centreB.y, 64)) continue;
         if (!fallback) fallback = [a, b, centreA, centreB];
-        if (clearOfBike(centreA) && clearOfBike(centreB) && clearOfCart(centreA) && clearOfCart(centreB)) {
-          if (!fallback || !clearOfBike(fallback[2]) || !clearOfBike(fallback[3])
-            || !clearOfCart(fallback[2]) || !clearOfCart(fallback[3])) {
-            fallback = [a, b, centreA, centreB];
-          }
+        if (!fallbackBike && bikeFits(centreA) && bikeFits(centreB)) {
+          fallbackBike = [a, b, centreA, centreB];
+        }
+        if (clearOfBike(centreA) && clearOfBike(centreB) && clearOfCart(centreA) && clearOfCart(centreB)
+          && clearOfCats(centreA) && clearOfCats(centreB)) {
+          if (!fallbackClear) fallbackClear = [a, b, centreA, centreB];
           if (ringFits(centreA) && ringFits(centreB)) chosen = [a, b, centreA, centreB];
         }
       }
     }
-    const pick = chosen || fallback;
+    const pick = chosen || fallbackClear || fallbackBike || fallback;
     if (!pick) return false;
     const [a, b, centreA, centreB] = pick;
     const rightA = byId.get(a.id);
@@ -151,7 +157,7 @@ export function injectDifferences(leftObjects, random, subtle) {
     const usedSigns = new Set(leftObjects.filter((o) => o.kind === 'stall').map((o) => o.sign));
     const spareSigns = ALL_SIGNS.filter((s) => !usedSigns.has(s));
     for (const stall of ofKind('stall')) {
-      if (addDifference({ objectId: stall.id, type: 'sign', x: stall.x, y: stall.y - 31, r: 40 })) {
+      if (addDifference({ objectId: stall.id, type: 'sign', x: stall.x, y: stall.y - 31, r: 44 })) {
         const target = byId.get(stall.id);
         target.sign = random.pick(spareSigns);
         target.signBg = random.pick(SIGN_BOARD_COLOURS.filter((c) => c !== stall.signBg));
@@ -172,12 +178,63 @@ export function injectDifferences(leftObjects, random, subtle) {
   }
 
   function tryCatMove() {
-    for (const cat of ofKind('cat')) {
-      const shift = subtle ? 44 : 64;
-      const direction = cat.x < 300 ? 1 : -1;
-      const midX = cat.x + (direction * shift) / 2;
-      if (addDifference({ objectId: cat.id, type: 'move', x: midX, y: cat.y - 16, r: subtle ? 30 : 34 })) {
-        byId.get(cat.id).x = cat.x + direction * shift;
+    // A giant cat relocates across the market — impossible to miss.
+    for (const minDistance of [64, 50]) {
+      for (const cat of ofKind('cat')) {
+        const shift = subtle ? 110 : 150;
+        const direction = cat.x < 300 ? 1 : -1;
+        const midX = cat.x + (direction * shift) / 2;
+        const diff = { objectId: cat.id, type: 'move', x: midX, y: cat.y - 16, r: shift / 2 + 10 };
+        if (addDifference(diff, minDistance)) {
+          byId.get(cat.id).x = cat.x + direction * shift;
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function tryCartRemove() {
+    // The whole giant bakso cart vanishes from the right picture.
+    const cart = leftObjects.find((o) => o.kind === 'cart');
+    if (!cart) return false;
+    if (addDifference({ objectId: cart.id, type: 'remove', x: cart.x, y: cart.y - 48, r: 72 })) {
+      removeFromRight(cart.id);
+      return true;
+    }
+    return false;
+  }
+
+  function tryWheelRecolor() {
+    // The ferris wheel's whole light palette flips from gold to magenta.
+    const wheel = leftObjects.find((o) => o.kind === 'wheel');
+    if (!wheel) return false;
+    if (addDifference({ objectId: wheel.id, type: 'recolor', x: wheel.x, y: wheel.y, r: 80 })) {
+      byId.get(wheel.id).palette = 'magenta';
+      return true;
+    }
+    return false;
+  }
+
+  function tryPersonRemove() {
+    // A whole shopper disappears — only shoppers clear of the giant cart,
+    // so the missing figure was plainly visible in the left picture.
+    for (const person of ofKind('person')) {
+      const centre = personCentre(person);
+      if (distance(centre.x, centre.y, 300, 320) < 100) continue;
+      if (addDifference({ objectId: person.id, type: 'remove', x: centre.x, y: centre.y, r: 36 })) {
+        removeFromRight(person.id);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function tryBalloonRemove() {
+    // A whole balloon bunch vanishes.
+    for (const bunch of ofKind('balloons')) {
+      if (addDifference({ objectId: bunch.id, type: 'remove', x: bunch.x, y: bunch.y - 38, r: 42 })) {
+        removeFromRight(bunch.id);
         return true;
       }
     }
@@ -188,7 +245,8 @@ export function injectDifferences(leftObjects, random, subtle) {
     if (setIndex === 0) return false;
     const bike = leftObjects.find((o) => o.kind === 'bicycle');
     if (!bike) return false;
-    if (addDifference({ objectId: bike.id, type: 'remove', x: bike.x, y: bike.y - 20, r: 34 })) {
+    const diff = { objectId: bike.id, type: 'remove', x: bike.x, y: bike.y - 20, r: 40 };
+    if (addDifference(diff) || addDifference(diff, 52)) {
       removeFromRight(bike.id);
       return true;
     }
@@ -241,7 +299,7 @@ export function injectDifferences(leftObjects, random, subtle) {
     // The bakso cart's tarp roof gets repainted — a hero-object change.
     const cart = ofKind('cart')[0];
     if (!cart) return false;
-    if (addDifference({ objectId: cart.id, type: 'recolor', x: cart.x, y: cart.y - 117, r: 38 })) {
+    if (addDifference({ objectId: cart.id, type: 'recolor', x: cart.x, y: cart.y - 175, r: 44 })) {
       byId.get(cart.id).tarp = subtle ? '#ff9500' : '#ff3b30';
       return true;
     }
@@ -337,24 +395,27 @@ export function injectDifferences(leftObjects, random, subtle) {
     return false;
   }
 
-  // Per-set story composition: the swap always counts as two, then five
-  // set-flavoured changes, bold in Set 1 and subtler by Set 3.
+  // Per-set composition of extreme, thumbnail-visible changes: the giant
+  // cart vanishes in every set, the swap counts as two, then four more
+  // object-level shocks per set.
+  tryCartRemove();
   trySwap();
   const compositions = [
-    [trySignChange, tryRemoveCat, tryCartRecolor, tryAwningRecolor, tryBalloonCount],
-    [tryBicycleRemove, tryLanternRecolor, tryFoodRemove, tryCatMove, tryCartRecolor],
-    [trySignChange, tryBicycleRemove, tryHatToggle, tryLanternRecolor, tryCatMove],
+    [trySignChange, tryRemoveCat, tryPersonRemove, tryBalloonRemove],
+    [tryBicycleRemove, tryWheelRecolor, tryFoodRemove, tryCatMove],
+    [trySignChange, tryBicycleRemove, tryWheelRecolor, tryCatMove],
   ];
   for (const attempt of compositions[setIndex]) {
     if (differences.length >= DIFF_COUNT) break;
     attempt();
   }
 
-  // Fill any gaps from the wider pool, still story-first.
+  // Fill any gaps from the wider pool, still extreme-first.
   const fillers = [
-    trySignChange, tryFoodRemove, tryHatToggle, tryCatMove, tryLanternRecolor,
-    tryBicycleRemove, tryCartRecolor, tryAwningRecolor, tryBalloonCount, tryCrateMove,
-    tryShirtRecolor, tryLanternResize, tryAddLantern, tryRemoveSmall,
+    trySignChange, tryFoodRemove, tryCatMove, tryWheelRecolor, tryBicycleRemove,
+    tryPersonRemove, tryBalloonRemove, tryAwningRecolor, tryHatToggle,
+    tryLanternRecolor, tryCartRecolor, tryCrateMove, tryShirtRecolor,
+    tryLanternResize, tryAddLantern, tryRemoveSmall,
   ];
   for (const attempt of fillers) {
     if (differences.length >= DIFF_COUNT) break;

@@ -55,6 +55,12 @@ export function generateScene(setIndex, random) {
   const set = SETS[setIndex];
   const objects = [];
 
+  // The ferris wheel towers behind the stalls in sets 2-3; it is a scene
+  // object so the hunt can repaint its whole light palette.
+  if (set.wheel) {
+    objects.push({ id: 'wheel', kind: 'wheel', x: 300, y: 150, palette: 'gold' });
+  }
+
   // Four food stalls across the middle of the scene.
   const signs = random.shuffle(SIGN_NAMES);
   const palettes = random.shuffle(AWNING_PALETTES);

@@ -37,10 +37,12 @@ function glow(ctx, x, y, radius, colour, alpha) {
 
 // Each set gets its own dusk: Set 1 warm orange, Set 2 deep violet, Set 3 a
 // magenta festival night — the difficulty climb is visible at a glance.
+// Extreme contrast: near-black night skies so the saturated market objects
+// blaze against them and the panels read at thumbnail size.
 const SKY_PALETTES = [
-  ['#171233', '#3b1d5e', '#7e2a4f', '#b45a2d'],
-  ['#0d1030', '#2a1a6e', '#6d1d6e', '#c2410c'],
-  ['#160424', '#4c0a5e', '#a1125a', '#ea580c'],
+  ['#050210', '#170a33', '#3b1145', '#5c2418'],
+  ['#04020f', '#12082e', '#2e0f4a', '#571f10'],
+  ['#070114', '#22063d', '#4a0a3d', '#571f10'],
 ];
 
 function drawSky(ctx, setIndex, seed) {
@@ -76,47 +78,55 @@ function drawSky(ctx, setIndex, seed) {
   ctx.fill();
 }
 
-function drawFerrisWheel(ctx, setIndex) {
-  const cx = 300;
-  const cy = 156;
-  const radius = 104;
+function drawFerrisWheel(ctx, wheel) {
+  const cx = wheel.x;
+  const cy = wheel.y;
+  const radius = 128;
+  const magenta = wheel.palette === 'magenta';
   ctx.save();
-  if (setIndex === 2) glow(ctx, cx, cy, radius * 1.25, '#f472b6', 0.22);
-  ctx.strokeStyle = setIndex === 2 ? '#fde68a' : 'rgba(253,224,171,0.85)';
-  ctx.lineWidth = 3;
+  glow(ctx, cx, cy, radius * 1.3, magenta ? '#ff2e93' : '#f59e0b', magenta ? 0.3 : 0.2);
+  ctx.strokeStyle = magenta ? '#ff5fb0' : '#ffe9a8';
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.arc(cx, cy, radius * 0.62, 0, Math.PI * 2);
   ctx.stroke();
-  const cabinColours = ['#fb7185', '#38bdf8', '#facc15', '#4ade80', '#c084fc', '#fb923c'];
+  const cabinColours = magenta
+    ? ['#ff2e93', '#bf5af2', '#ff6bff', '#ff4d6d', '#a855f7', '#ec4899']
+    : ['#ff4d6d', '#ffd60a', '#38bdf8', '#30d158', '#bf5af2', '#ff9500'];
   for (let i = 0; i < 8; i += 1) {
     const angle = (i / 8) * Math.PI * 2 + 0.4;
     const x = cx + Math.cos(angle) * radius;
     const y = cy + Math.sin(angle) * radius;
-    ctx.strokeStyle = 'rgba(253,224,171,0.55)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = magenta ? 'rgba(255,95,176,0.6)' : 'rgba(253,224,171,0.55)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(x, y);
     ctx.stroke();
     ctx.fillStyle = cabinColours[i % cabinColours.length];
     ctx.beginPath();
-    ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.arc(x, y, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.arc(x - 3, y - 3, 2.6, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = '#fde68a';
+  ctx.fillStyle = magenta ? '#ff5fb0' : '#fde68a';
   ctx.beginPath();
-  ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 9, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(253,224,171,0.7)';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = magenta ? 'rgba(255,95,176,0.75)' : 'rgba(253,224,171,0.7)';
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
   ctx.moveTo(cx, cy);
-  ctx.lineTo(cx - 44, 300);
+  ctx.lineTo(cx - 52, 300);
   ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + 44, 300);
+  ctx.lineTo(cx + 52, 300);
   ctx.stroke();
   ctx.restore();
 }
@@ -124,15 +134,15 @@ function drawFerrisWheel(ctx, setIndex) {
 function drawGround(ctx, setIndex, seed) {
   const festival = setIndex === 2;
   const ground = ctx.createLinearGradient(0, 285, 0, 450);
-  ground.addColorStop(0, festival ? '#5b2144' : '#4a2c46');
-  ground.addColorStop(0.25, festival ? '#40162f' : '#3b2340');
-  ground.addColorStop(1, festival ? '#1d0a18' : '#221324');
+  ground.addColorStop(0, festival ? '#33102a' : '#2a1626');
+  ground.addColorStop(0.25, festival ? '#220a1e' : '#1d0f1e');
+  ground.addColorStop(1, festival ? '#0d0410' : '#0d0610');
   ctx.fillStyle = ground;
   ctx.fillRect(0, 285, 600, 165);
   ctx.fillStyle = 'rgba(253,224,171,0.16)';
   ctx.fillRect(0, 285, 600, 3);
 
-  [80, 224, 368, 512].forEach((x) => glow(ctx, x, 345, 95, festival ? '#fb7185' : '#f59e0b', festival ? 0.16 : 0.13));
+  [80, 224, 368, 512].forEach((x) => glow(ctx, x, 345, 95, festival ? '#fb7185' : '#f59e0b', festival ? 0.2 : 0.17));
   glow(ctx, 18, 330, 70, '#fde68a', 0.16);
   glow(ctx, 582, 330, 70, '#fde68a', 0.16);
 
@@ -256,14 +266,14 @@ function drawStall(ctx, stall) {
   }
   // Sign board with the stall name — large enough to read at a glance.
   ctx.fillStyle = stall.signBg || '#14213d';
-  roundedRect(ctx, x - 62, 208, 124, 32, 5);
+  roundedRect(ctx, x - 70, 206, 140, 36, 5);
   ctx.fill();
   ctx.strokeStyle = '#ffd60a';
-  ctx.lineWidth = 2.2;
-  roundedRect(ctx, x - 62, 208, 124, 32, 5);
+  ctx.lineWidth = 2.4;
+  roundedRect(ctx, x - 70, 206, 140, 36, 5);
   ctx.stroke();
   ctx.fillStyle = '#fff7cc';
-  ctx.font = 'bold 16px Arial, sans-serif';
+  ctx.font = 'bold 18px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(stall.sign, x, 225);
@@ -304,7 +314,7 @@ function drawLantern(ctx, lantern) {
   ctx.save();
   // Lanterns stay a glowing backdrop; the stalls, cart and cats carry the
   // picture, so their halo is kept soft.
-  glow(ctx, lantern.x, lantern.y, lantern.r * 2.4, lantern.color, 0.34);
+  glow(ctx, lantern.x, lantern.y, lantern.r * 2.2, lantern.color, 0.26);
   ctx.strokeStyle = 'rgba(254,243,199,0.7)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
@@ -410,11 +420,11 @@ function drawBalloons(ctx, bunch) {
     ctx.stroke();
     ctx.fillStyle = bunch.colors[i % bunch.colors.length];
     ctx.beginPath();
-    ctx.ellipse(bx, by, 15, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(bx, by, 17, 20, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.beginPath();
-    ctx.ellipse(bx - 5, by - 7, 3.8, 6.2, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(bx - 5, by - 8, 4.2, 6.8, -0.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -422,6 +432,9 @@ function drawBalloons(ctx, bunch) {
 
 function drawBicycle(ctx, bike) {
   ctx.save();
+  ctx.translate(bike.x, bike.y);
+  ctx.scale(1.3, 1.3);
+  ctx.translate(-bike.x, -bike.y);
   ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 2.6;
   const rear = { x: bike.x - 20, y: bike.y - 13 };
@@ -533,9 +546,10 @@ function drawCat(ctx, cat) {
   const x = cat.x;
   const y = cat.y;
   ctx.save();
-  // Market cats are hero props: drawn a touch larger than life.
+  // Market cats are giant hero props: drawn well over life size so a cat
+  // that moves or vanishes cannot be missed.
   ctx.translate(x, y);
-  ctx.scale(1.22, 1.22);
+  ctx.scale(1.6, 1.6);
   ctx.translate(-x, -y);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
@@ -640,6 +654,12 @@ function drawCart(ctx, cart) {
   const x = cart.x;
   const groundY = cart.y;
   ctx.save();
+  // The bakso cart is the scene's giant hero: half again its old size,
+  // ringed with warm light so it reads in a single glance.
+  glow(ctx, x, groundY - 95, 155, '#f59e0b', 0.22);
+  ctx.translate(x, groundY);
+  ctx.scale(1.5, 1.5);
+  ctx.translate(-x, -groundY);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
   ctx.ellipse(x, groundY + 3, 62, 7, 0, 0, Math.PI * 2);
@@ -785,6 +805,7 @@ function drawCart(ctx, cart) {
 }
 
 const DRAWERS = {
+  wheel: drawFerrisWheel,
   stall: drawStall,
   lantern: drawLantern,
   crate: drawCrate,
@@ -802,7 +823,6 @@ export function drawPanel(ctx, objects, level, meta) {
   const seed = meta ? meta.seed : 0;
   ctx.clearRect(0, 0, 600, 450);
   drawSky(ctx, setIndex, seed);
-  if (SETS[setIndex].wheel) drawFerrisWheel(ctx, setIndex);
   drawGround(ctx, setIndex, seed);
   drawWiresAndBunting(ctx, setIndex);
   drawLampPost(ctx, 16);

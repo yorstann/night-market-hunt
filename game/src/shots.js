@@ -28,6 +28,22 @@ function find(game, index) {
   clickScene(game, diff.x, diff.y);
 }
 
+function findByType(game, type, objectId) {
+  const diff = game.level.differences.find(
+    (d) => d.type === type && (!objectId || d.objectId === objectId || d.objectId.startsWith(objectId)),
+  );
+  clickScene(game, diff.x, diff.y);
+}
+
+function findSwapPair(game) {
+  game.level.differences
+    .filter((d) => d.type === 'swap')
+    .forEach((diff, i) => {
+      clickScene(game, diff.x, diff.y);
+      if (i === 0) advance(game, 1);
+    });
+}
+
 // Clears the current set with chained finds: 100+200+300+400+400+400+400.
 function completeCurrentSet(game) {
   game.level.differences.slice().forEach((diff) => {
@@ -38,48 +54,44 @@ function completeCurrentSet(game) {
 
 export function stageShot(game, shot) {
   if (shot === 'cover') {
-    // Ferris Lane after a 2200-point Set 1: two chained finds with a live
-    // streak, five big story differences still hiding in plain sight.
+    // Ferris Lane after a 2200-point Set 1: the swapped shoppers found with
+    // a live streak, while the giant cart, the magenta wheel, the moved
+    // cat and the missing bicycle still hide in plain sight.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);
     advance(game, 9);
-    find(game, 0);
-    advance(game, 1);
-    find(game, 1);
+    findSwapPair(game);
     advance(game, 1);
   } else if (shot === 'tense') {
     // The same Ferris Lane continued: a paid hint, three more chained
-    // finds (5/7, Total Score 3450), then one mistake and a drained timer.
+    // finds (5/7, Total Score 3450), then one mistake and a drained timer;
+    // the vanished cart and the relocated cat are still unfound.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);
     advance(game, 15);
-    find(game, 0);
-    advance(game, 0.5);
-    find(game, 1);
+    findSwapPair(game);
     useHint(game);
     advance(game, 1);
-    find(game, 2);
+    findByType(game, 'remove', 'bicycle');
     advance(game, 0.5);
-    find(game, 3);
+    findByType(game, 'recolor', 'wheel');
     advance(game, 0.5);
-    find(game, 4);
+    findByType(game, 'remove', 'stall-');
     clickScene(game, 300, 14);
     while (game.level.timeLeft > 24) updateGame(game, 0.25);
   } else if (shot === 'hint') {
-    // Lantern Street after two cleared sets (4400): two quick finds in the
-    // first seconds, then a paid hint glowing over a third spot at 1:22.
-    // Total Score 4550, no mistakes.
+    // Lantern Street after two cleared sets (4400): the swapped shoppers
+    // found in the first seconds, then a paid hint glowing over a third
+    // spot at 1:22. Total Score 4550, no mistakes.
     startRun(game);
     completeCurrentSet(game);
     nextLevel(game);
     completeCurrentSet(game);
     nextLevel(game);
     advance(game, 2);
-    find(game, 0);
-    advance(game, 0.5);
-    find(game, 1);
+    findSwapPair(game);
     useHint(game);
     advance(game, 0.5);
   } else if (shot === 'complete') {
